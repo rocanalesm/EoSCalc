@@ -303,6 +303,31 @@ var I18N = {
   "fit.saved":           ["Guardado. Ya aparece en las listas de compuesto puro y de binario.", "Saved. It now appears in the pure and binary lists."],
   "err.fit.M":           ["Ingresa la masa molar.", "Enter the molar mass."],
   "err.fit.pocos":       ["Faltan datos: se necesitan más puntos que parámetros a ajustar.", "Not enough data: you need more points than parameters to fit."],
+  "err.fit.inicio":      ["No se encontró un punto de partida en que el modelo converja en todos los datos.", "No starting point was found where the model converges at every data point."],
+  "vista.gamma":         ["Binario (γ)", "Binary (γ)"],
+  "g.card":              ["Equilibrio binario con coeficientes de actividad", "Binary equilibrium with activity coefficients"],
+  "g.blurb":             ["Enfoque γ-φ con vapor ideal: y<sub>i</sub>P = x<sub>i</sub>γ<sub>i</sub>P<sub>i</sub><sup>sat</sup>. P<sup>sat</sup> de cada compuesto sale de PC-SAFT, así que sirve con todos los de la lista, incluidos los que agregues. UNIFAC y UNIFAC (Dortmund) usan los parámetros publicados por DDBST.",
+                          "γ-φ approach with ideal vapor: y<sub>i</sub>P = x<sub>i</sub>γ<sub>i</sub>P<sub>i</sub><sup>sat</sup>. Each P<sup>sat</sup> comes from PC-SAFT, so it works with every component in the list, including the ones you add. UNIFAC and UNIFAC (Dortmund) use the parameters published by DDBST."],
+  "g.note":              ["No se verifica la separación líquido-líquido: con parámetros que la predicen, la curva de burbuja puede no ser estable.",
+                          "Liquid-liquid splitting is not checked: with parameters that predict it, the bubble curve may not be stable."],
+  "g.unifac.ok":         ["Los dos compuestos tienen grupos y parámetros de interacción publicados.", "Both components have published groups and interaction parameters."],
+  "g.rq.src":            ["desde R y Q de UNIFAC", "from UNIFAC R and Q"],
+  "g.v.src":             ["volumen de líquido de PC-SAFT a 298,15 K", "PC-SAFT liquid volume at 298.15 K"],
+  "g.fit.card":          ["Ajustar parámetros binarios", "Fit binary parameters"],
+  "g.fit.blurb":         ["Usa el par y el modelo elegidos arriba. Minimiza el error relativo en P y el error absoluto en y<sub>1</sub> de la burbuja calculada a la T y x<sub>1</sub> de cada punto. Si hay parámetros distintos de cero arriba, se usan como valores iniciales.",
+                          "Uses the pair and model chosen above. It minimizes the relative error in P and the absolute error in y<sub>1</sub> of the bubble point computed at each point's T and x<sub>1</sub>. Nonzero parameters above are used as initial values."],
+  "g.fit.data":          ["Datos: T, P, x<sub>1</sub> y y<sub>1</sub> (opcional), una fila por punto", "Data: T, P, x<sub>1</sub> and y<sub>1</sub> (optional), one row per point"],
+  "g.fit.used":          ["Los parámetros ajustados quedaron cargados arriba para calcular el diagrama.", "The fitted parameters were loaded above to calculate the diagram."],
+  "err.act.unifacpar":   ["Falta un parámetro de interacción UNIFAC para este par.", "A UNIFAC interaction parameter is missing for this pair."],
+  "err.act.unifac":      ["Este par no se puede representar con los grupos publicados de esta versión de UNIFAC (por ejemplo, gases livianos o refrigerantes).",
+                          "This pair cannot be represented with the published groups of this UNIFAC version (for example light gases or refrigerants)."],
+  "err.act.rq":          ["UNIQUAC necesita r y q, que se calculan desde los grupos UNIFAC, y este compuesto no los tiene.", "UNIQUAC needs r and q, computed from the UNIFAC groups, and this component has none."],
+  "err.act.model":       ["Modelo desconocido.", "Unknown model."],
+  "err.act.comp":        ["Elige los dos componentes.", "Pick both components."],
+  "err.act.par":         ["Ingresa los parámetros del modelo.", "Enter the model parameters."],
+  "err.act.psat":        ["No se pudo calcular P<sup>sat</sup> de algún componente en estas condiciones (¿está sobre su punto crítico?).",
+                          "The P<sup>sat</sup> of a component could not be calculated at these conditions (is it above its critical point?)."],
+  "err.act.nofit":       ["UNIFAC es predictivo: no tiene parámetros binarios que ajustar.", "UNIFAC is predictive: it has no binary parameters to fit."],
   "err.pc.same":         ["Elige dos componentes distintos.", "Pick two different components."],
   "err.pc.noroot":       ["PC-SAFT no encontró una densidad a esa T y P.", "PC-SAFT found no density at that T and P."],
   "err.pc.psatfail":     ["La iteración de P<sup>sat</sup> no convergió.", "The P<sup>sat</sup> iteration did not converge."],
@@ -368,6 +393,7 @@ function setLang(nuevo) {
     calculateSat();
   }
   if (typeof pcsaftRedibujar === "function") pcsaftRedibujar();
+  if (typeof actividadRedibujar === "function") actividadRedibujar();
   var panelSat = document.getElementById("eq-panel-sat");
   if (panelSat && panelSat.classList.contains("open") && typeof renderSatPanel === "function") {
     renderSatPanel();
