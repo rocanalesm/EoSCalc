@@ -1,7 +1,7 @@
 /* Service Worker — EoSCalc
    Cachea los archivos para uso offline.
 */
-const CACHE = 'eos-calc-v1.4.0';   // sigue el numero de version de la app
+const CACHE = 'eos-calc-v1.5.0';   // sigue el numero de version de la app
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './eos-engine.js',
   './eos-formulas.js',
   './eos-psat.js',
+  './eos-pcsaft.js',
+  './eos-pcsaft-ui.js',
   './eos-ui.js',
   './manifest.json',
   './icon-192.png',

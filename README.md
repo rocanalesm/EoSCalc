@@ -1,10 +1,12 @@
-# EoSCalc v1.4.0
+# EoSCalc v1.5.0
 
 *English version: [README.en.md](README.en.md)*
 
 Calculadora de ecuaciones de estado cubicas y propiedades residuales
 (VdW, RK, SRK, PR, PRSV, PT, PTV, CS-vdW), mas presion de saturacion por
-isofugacidad. Todo el calculo corre en el navegador: no hay servidor
+isofugacidad. La pestana **PC-SAFT** (Gross y Sadowski, con asociacion 2B)
+calcula propiedades de compuestos puros y diagramas T-x-y y P-x-y binarios
+para alcoholes, agua y congeneres de destilados. Todo el calculo corre en el navegador: no hay servidor
 detras y funciona sin conexion.
 
 Separation Thermodynamics and Extraction Processes (STEP),
@@ -49,7 +51,7 @@ visita.
 ## Para actualizar la app
 
 Reemplazar los archivos en el repositorio y **subir el numero de version
-del cache en `sw.js`** (la constante `CACHE`, hoy `eos-calc-v1.4.0`). Sin
+del cache en `sw.js`** (la constante `CACHE`, hoy `eos-calc-v1.5.0`). Sin
 ese cambio, a quien ya la tenga instalada le sigue apareciendo la version
 vieja. La convencion es que el cache lleve el mismo numero que la app.
 
@@ -80,7 +82,7 @@ licencia derechos de autor, no marcas.
 colaboradores, licencia MIT); su texto esta en `katex/LICENSE` y debe
 conservarse al redistribuir.
 
-**Cita sugerida:** R. I. Canales M., *EoSCalc* v1.4.0, Separation
+**Cita sugerida:** R. I. Canales M., *EoSCalc* v1.5.0, Separation
 Thermodynamics and Extraction Processes (STEP), Pontificia Universidad
 Catolica de Chile, 2026.
 
