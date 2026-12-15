@@ -23,19 +23,19 @@ const cerca = (a, b, tolRel, msg) =>
   assert.ok(Math.abs(a - b) <= tolRel * Math.abs(b), `${msg}: ${a} frente a ${b}`);
 
 test('P^sat del agua a 373,15 K: v27 y dato experimental', () => {
-  const r = PC.psat('agua', 373.15);
+  const r = PC.psat('Agua', 373.15);
   assert.ok(!r.error, r.error);
   cerca(r.P / 1e5, 1.014307, 1e-5, 'v27');
   cerca(r.P, 101325, 0.005, 'experimental');
 });
 
 test('P^sat del etanol en su punto de ebullición normal (351,44 K)', () => {
-  const r = PC.psat('etanol', 351.44);
+  const r = PC.psat('Etanol', 351.44);
   cerca(r.P, 101325, 0.01, 'experimental');
 });
 
 test('En P^sat se cumple la isofugacidad', () => {
-  for (const [k, T] of [['agua', 450], ['metanol', 320], ['propanol', 370], ['acetato', 340]]) {
+  for (const [k, T] of [['Agua', 450], ['Metanol', 320], ['1-Propanol', 370], ['Acetona', 320], ['n-Hexano', 330]]) {
     const r = PC.psat(k, T);
     assert.ok(!r.error, `${k}: ${r.error}`);
     assert.ok(Math.abs(r.liq.lnphi - r.vap.lnphi) < 1e-8, `${k}: lnφL - lnφV`);
@@ -44,11 +44,11 @@ test('En P^sat se cumple la isofugacidad', () => {
 });
 
 test('Sobre la T crítica del modelo P^sat informa el error', () => {
-  assert.equal(PC.psat('agua', 700).error, 'err.pc.supercrit');
+  assert.equal(PC.psat('Agua', 700).error, 'err.pc.supercrit');
 });
 
 test('Densidad del agua líquida a 298,15 K y 1 atm', () => {
-  const r = PC.puro('agua', 298.15, 101325);
+  const r = PC.puro('Agua', 298.15, 101325);
   const liq = r.fases.find((f) => f.tipo === 'liq');
   assert.ok(liq.estable, 'el líquido es la fase estable');
   cerca(liq.dens, 997.05, 0.005, 'densidad');
@@ -56,7 +56,7 @@ test('Densidad del agua líquida a 298,15 K y 1 atm', () => {
 
 test('G^R = RT ln φ y H^R consistente con d(ln φ)/dT a P constante', () => {
   const T = 400, P = 2e5, h = 0.01;
-  const f = (TT) => PC.puro('etanol', TT, P).fases.find((x) => x.tipo === 'vap');
+  const f = (TT) => PC.puro('Etanol', TT, P).fases.find((x) => x.tipo === 'vap');
   const v = f(T);
   cerca(v.GR, R * T * Math.log(v.phi), 1e-9, 'G^R');
   const dlnphi = (Math.log(f(T + h).phi) - Math.log(f(T - h).phi)) / (2 * h);
@@ -66,14 +66,14 @@ test('G^R = RT ln φ y H^R consistente con d(ln φ)/dT a P constante', () => {
 test('Burbuja etanol-agua a 1 atm igual a v27', () => {
   const casos = [[0.1, 359.381142, 0.436572], [0.5, 354.106443, 0.635578], [0.9, 351.877042, 0.910232]];
   for (const [x, T, y] of casos) {
-    const b = PC.burbujaT('etanol', 'agua', x, 101325, null, 355);
+    const b = PC.burbujaT('Etanol', 'Agua', x, 101325, null, 355);
     assert.ok(Math.abs(b.T - T) < 1e-4, `T en x=${x}: ${b.T}`);
     assert.ok(Math.abs(b.y1 - y) < 1e-5, `y en x=${x}: ${b.y1}`);
   }
 });
 
 test('Diagrama T-x-y etanol-agua: extremos en los puntos de ebullición del modelo', () => {
-  const d = PC.txy('etanol', 'agua', 101325, null, 20);
+  const d = PC.txy('Etanol', 'Agua', 101325, null, 20);
   assert.ok(d.completo);
   assert.ok(Math.abs(d.T[0] - 373.121) < 0.01, `agua pura ${d.T[0]}`);
   assert.ok(Math.abs(d.T[d.T.length - 1] - 351.660) < 0.01, `etanol puro ${d.T[d.T.length - 1]}`);
@@ -81,30 +81,69 @@ test('Diagrama T-x-y etanol-agua: extremos en los puntos de ebullición del mode
 });
 
 test('Metanol-agua con kij = -0,065 igual a v27', () => {
-  const b = PC.burbujaT('metanol', 'agua', 0.5, 101325, null, 350);
+  const b = PC.burbujaT('Metanol', 'Agua', 0.5, 101325, null, 350);
   assert.ok(Math.abs(b.T - 273.15 - 73.513071) < 1e-4, `T ${b.T}`);
   assert.ok(Math.abs(b.y1 - 0.774815) < 1e-5, `y ${b.y1}`);
 });
 
 test('P-x-y: los extremos coinciden con la P^sat de cada puro', () => {
-  const T = 343.15, d = PC.pxy('etanol', 'agua', T, null, 20);
+  const T = 343.15, d = PC.pxy('Etanol', 'Agua', T, null, 20);
   assert.ok(d.completo);
-  cerca(d.P[0], PC.psat('agua', T).P, 1e-6, 'agua');
-  cerca(d.P[d.P.length - 1], PC.psat('etanol', T).P, 1e-6, 'etanol');
+  cerca(d.P[0], PC.psat('Agua', T).P, 1e-6, 'agua');
+  cerca(d.P[d.P.length - 1], PC.psat('Etanol', T).P, 1e-6, 'etanol');
 });
 
-test('Acetato de etilo-etanol: azeótropo de máximo de presión (mínimo de T)', () => {
-  const d = PC.txy('acetato', 'etanol', 101325, null, 30);
-  assert.ok(d.az, 'debe haber azeótropo');
-  assert.ok(d.az.x > 0.5 && d.az.x < 0.75, `x az ${d.az.x}`);
-  assert.ok(d.az.v < Math.min(d.T[0], d.T[d.T.length - 1]), 'T az bajo ambos puntos de ebullición');
+test('Misma lista que la base de EoS cúbicas, salvo H2 y He', () => {
+  const ctxE = vm.createContext({ Math });
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'eos-engine.js'), 'utf8'), ctxE);
+  const nombres = [...vm.runInContext('COMPONENTS', ctxE)].map((c) => c.name);
+  const esperados = nombres.filter((n) => n !== 'Hidrógeno' && n !== 'Helio');
+  assert.deepEqual([...PC.ORDEN], esperados);
+  for (const k of PC.ORDEN) assert.ok(PC.LIB[k] && PC.LIB[k].ref, k);
+  for (const k of ['acetaldehido', 'furfural', 'acetato', 'isoamilico', 'isobutanol', 'amilico']) assert.equal(PC.LIB[k], undefined, k);
+});
+
+// Referencia: FeOS 0.11 (feos-org/feos) con los mismos parámetros, P^sat de
+// PhaseEquilibrium.pure. Cubre dispersión, asociación y término dipolar.
+test('P^sat igual a FeOS para compuestos no polares, asociantes y dipolares', () => {
+  const ref = {
+    'Oxígeno': [80, 29929.0106], 'Acetona': [330, 103967.5434], 'Cloroformo': [330, 88495.6663],
+    'R-32': [230, 153057.2952], 'R-134a': [250, 115734.7674], 'R-22': [230, 90774.8516],
+    'Sulfuro de hidrógeno': [200, 50268.5641], 'Amoniaco': [240, 102788.8883],
+    'Dióxido de carbono': [250, 1827501.7862], 'Benceno': [350, 90878.5266],
+    'Acido acético': [390, 95093.8859], '1-Butanol': [380, 68345.6136], 'Tetracloruro de carbono': [350, 101211.6247]
+  };
+  for (const [k, [T, P]] of Object.entries(ref)) {
+    const r = PC.psat(k, T);
+    assert.ok(!r.error, `${k}: ${r.error}`);
+    cerca(r.P, P, 1e-7, k);
+  }
+});
+
+test('Burbuja acetona-cloroformo (dos dipolares) igual a FeOS', () => {
+  for (const [x, P, y] of [[0.3, 103918.0673, 0.3666143], [0.7, 107967.4949, 0.6922499]]) {
+    const b = PC.burbujaP('Acetona', 'Cloroformo', x, 330, null, null);
+    cerca(b.P, P, 1e-7, `P en x=${x}`);
+    assert.ok(Math.abs(b.y1 - y) < 1e-6, `y en x=${x}: ${b.y1}`);
+  }
+});
+
+test('Compuesto agregado por el usuario: se calcula y se puede quitar', () => {
+  const k = PC.agregar({ key: 'Mi metano', M: 16.043, m: 1, s: 3.7039, e: 150.03 });
+  assert.ok(PC.ORDEN.includes(k));
+  cerca(PC.psat(k, 150).P, PC.psat('Metano', 150).P, 1e-12, 'igual al metano de la base');
+  assert.throws(() => PC.agregar({ key: 'Metano', M: 16, m: 1, s: 3.7, e: 150 }), /err.pc.exists/);
+  assert.throws(() => PC.agregar({ key: 'X', M: 16, m: 1, s: 3.7, e: 150, eAB: 2000 }), /err.pc.params/);
+  assert.ok(PC.quitar(k));
+  assert.ok(!PC.ORDEN.includes(k));
+  assert.equal(PC.quitar('Metano'), false);
 });
 
 test('kij por defecto de cada par', () => {
-  assert.deepEqual({ ...PC.kijPar('etanol', 'agua') }, { a: -0.0407, b: 0.00028, ajustado: true });
-  assert.deepEqual({ ...PC.kijPar('agua', 'furfural') }, { a: 0.0082, b: 4.8e-05, ajustado: true });
-  assert.deepEqual({ ...PC.kijPar('metanol', 'etanol') }, { a: 0.005, b: 0, ajustado: true });
-  assert.equal(PC.kijPar('furfural', 'acetato').ajustado, false);
+  assert.deepEqual({ ...PC.kijPar('Etanol', 'Agua') }, { a: -0.0407, b: 0.00028, ajustado: true });
+  assert.deepEqual({ ...PC.kijPar('Agua', '1-Propanol') }, { a: -0.0158, b: 0.00033, ajustado: true });
+  assert.deepEqual({ ...PC.kijPar('Metanol', 'Etanol') }, { a: 0.005, b: 0, ajustado: true });
+  assert.equal(PC.kijPar('Benceno', 'Tolueno').ajustado, false);
 });
 
 test('Textos de la pestaña PC-SAFT en los dos idiomas', () => {

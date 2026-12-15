@@ -5,7 +5,14 @@
 (function () {
   var ESTADO = { puro: null, sat: null, vle: null, modo: "txy" };
 
-  function nombrePC(c) { return LANG === "en" ? c.name[1] : c.name[0]; }
+  var CLAVE_USUARIO = "eoscalc-pcsaft-usuario";
+
+  function nombrePC(c) { return c.usuario ? c.key : nombreComp({ name: c.key }); }
+  function formulaPC(c) {
+    var b = COMPONENTS.find(function (x) { return x.name === c.key; });
+    return b ? b.formula : (LANG === "en" ? "user" : "usuario");
+  }
+  function etiquetaPC(c) { return nombrePC(c) + " (" + formulaPC(c) + ")"; }
   function fmtNum(x, dec) { return fmt(x, dec); }
 
   function llenarSelect(sel, def) {
@@ -14,10 +21,11 @@
     PCSAFT.ORDEN.forEach(function (k) {
       var o = document.createElement("option");
       o.value = k;
-      o.textContent = nombrePC(PCSAFT.LIB[k]) + " (" + PCSAFT.LIB[k].formula + ")";
+      o.textContent = etiquetaPC(PCSAFT.LIB[k]);
       sel.appendChild(o);
     });
     sel.value = prev;
+    if (!sel.value) sel.value = def;
   }
 
   function infoComp() {
@@ -25,8 +33,8 @@
     var txt = "m = " + c.m.toPrecision(5) + " · σ = " + (c.sT ? "σ(T)" : c.s.toFixed(4) + " Å") +
       " · ε/k = " + c.e.toFixed(2) + " K";
     if (c.eAB) txt += " · ε<sup>AB</sup>/k = " + c.eAB.toFixed(1) + " K · κ<sup>AB</sup> = " + c.kAB;
-    if (c.ind) txt += " · " + (LANG === "en" ? "induced association" : "asociación inducida");
-    $("pc-comp-info").innerHTML = txt + "<br>" + c.ref;
+    if (c.mu) txt += " · μ = " + c.mu + " D";
+    $("pc-comp-info").innerHTML = txt + "<br>" + (c.usuario ? t("pc.user.src") : c.ref);
   }
 
   /* ---------------- vistas ---------------- */
@@ -74,7 +82,7 @@
     $("pc-phase-line").innerHTML = t("phase.stableIs") + '<span class="phase-badge ' + cls + '">' +
       etiquetaFase(est.tipo) + "</span>";
     var rows = [
-      [t("tbl.component"), nombrePC(r.comp) + " (" + r.comp.formula + ")"],
+      [t("tbl.component"), etiquetaPC(r.comp)],
       ["T, P", fmtNum(r.T, 2) + " K · " + fmtNum(r.P / 1e5, 5) + " bar"]
     ];
     r.fases.forEach(function (f, i) {
@@ -113,7 +121,7 @@
   function renderSat(r) {
     $("pc-phase-line").innerHTML = '<span class="phase-badge phase-mix">' + t("phase.equilibrium") + "</span>";
     filas($("pc-table"), [
-      [t("tbl.component"), nombrePC(r.comp) + " (" + r.comp.formula + ")"],
+      [t("tbl.component"), etiquetaPC(r.comp)],
       ["T", fmtNum(r.T, 2) + " K"],
       ["<b>P<sup>sat</sup></b>", "<b>" + fmtNum(r.P / 1e5, 6) + " bar</b>"],
       ["Z<sup>L</sup>, Z<sup>V</sup>", fmtNum(r.liq.Z, 6) + " · " + fmtNum(r.vap.Z, 5)],
@@ -245,6 +253,56 @@
     $("pc-results-vle").classList.add("show");
   }
 
+  /* ---------------- compuestos del usuario ---------------- */
+  function guardarUsuario() {
+    var lista = PCSAFT.ORDEN.filter(function (k) { return PCSAFT.LIB[k].usuario; }).map(function (k) {
+      var c = PCSAFT.LIB[k];
+      return { key: c.key, M: c.M, m: c.m, s: c.s, e: c.e, eAB: c.eAB, kAB: c.kAB, mu: c.mu };
+    });
+    try { localStorage.setItem(CLAVE_USUARIO, JSON.stringify(lista)); } catch (e) { /* ignorar */ }
+  }
+  function cargarUsuario() {
+    try {
+      var lista = JSON.parse(localStorage.getItem(CLAVE_USUARIO) || "[]");
+      lista.forEach(function (p) { try { PCSAFT.agregar(p); } catch (e) { /* registro dañado: se omite */ } });
+    } catch (e) { /* ignorar */ }
+  }
+  function listarUsuario() {
+    var ks = PCSAFT.ORDEN.filter(function (k) { return PCSAFT.LIB[k].usuario; });
+    $("pc-user-list").innerHTML = ks.length ? ks.map(function (k) {
+      var c = PCSAFT.LIB[k];
+      return '<div class="pc-user-row"><span>' + k.replace(/</g, "&lt;") + " · m = " + c.m + " · σ = " + c.s +
+        " Å · ε/k = " + c.e + " K</span><button type=\"button\" data-quitar=\"" + encodeURIComponent(k) + '">' + t("pc.user.remove") + "</button></div>";
+    }).join("") : '<div class="info">' + t("pc.user.none") + "</div>";
+    $("pc-user-list").querySelectorAll("button[data-quitar]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        PCSAFT.quitar(decodeURIComponent(b.dataset.quitar));
+        guardarUsuario(); refrescarSelects(); listarUsuario();
+      });
+    });
+  }
+  function refrescarSelects() {
+    llenarSelect($("pc-comp"), "Etanol");
+    llenarSelect($("pc-c1"), "Etanol");
+    llenarSelect($("pc-c2"), "Agua");
+    infoComp();
+    actualizarKij();
+  }
+  function agregarUsuario() {
+    $("pc-err-user").innerHTML = "";
+    try {
+      var key = PCSAFT.agregar({
+        key: $("pc-u-name").value, M: $("pc-u-M").value, m: $("pc-u-m").value, s: $("pc-u-s").value,
+        e: $("pc-u-e").value, eAB: $("pc-u-eAB").value, kAB: $("pc-u-kAB").value, mu: $("pc-u-mu").value
+      });
+      guardarUsuario(); refrescarSelects(); listarUsuario();
+      $("pc-comp").value = key; infoComp();
+      ["pc-u-name", "pc-u-M", "pc-u-m", "pc-u-s", "pc-u-e", "pc-u-eAB", "pc-u-kAB", "pc-u-mu"].forEach(function (id) { $(id).value = ""; });
+    } catch (e) {
+      $("pc-err-user").innerHTML = "⚠ " + t(e.message);
+    }
+  }
+
   /* ---------------- panel de ecuaciones ---------------- */
   function renderPanelPC() {
     var en = LANG === "en";
@@ -257,12 +315,18 @@
     html += '<div class="note">' + (en
       ? "2B scheme: one donor and one acceptor site per molecule. Water uses a temperature-dependent σ(T) = 2.7927 + 10.11 e<sup>−0.01775T</sup> − 1.417 e<sup>−0.01146T</sup> Å."
       : "Esquema 2B: un sitio dador y uno aceptor por molécula. El agua usa σ(T) = 2,7927 + 10,11 e<sup>−0,01775T</sup> − 1,417 e<sup>−0,01146T</sup> Å.") + "</div></div>";
+    html += '<div class="eq-section"><h4>' + t("pc.panel.dipole") + "</h4>";
+    html += kx("\\tilde a^{dd} = \\dfrac{\\tilde a_2}{1 - \\tilde a_3/\\tilde a_2},\\quad \\tilde a_2 = -\\pi\\rho \\sum_i\\sum_j x_i x_j \\dfrac{\\mu_i^2\\mu_j^2}{m_i m_j\\,\\sigma_{ij}^3\\,(kT)^2} J_{2,ij}");
+    html += kx("\\tilde a_3 = -\\tfrac{4\\pi^2}{3}\\rho^2 \\sum_i\\sum_j\\sum_k x_i x_j x_k \\dfrac{\\mu_i^2\\mu_j^2\\mu_k^2}{m_i m_j m_k\\,\\sigma_{ij}\\sigma_{ik}\\sigma_{jk}\\,(kT)^3} J_{3,ijk}");
+    html += '<div class="note">' + (en
+      ? "Gross and Vrabec (2006) dipolar term, only for compounds with μ &gt; 0 (refrigerants, acetone, chloroform, H<sub>2</sub>S)."
+      : "Término dipolar de Gross y Vrabec (2006), solo para compuestos con μ &gt; 0 (refrigerantes, acetona, cloroformo, H<sub>2</sub>S).") + "</div></div>";
     html += '<div class="eq-section"><h4>' + t("pc.panel.mix") + "</h4>";
     html += kx("\\sigma_{ij} = \\tfrac12(\\sigma_i + \\sigma_j),\\quad \\varepsilon_{ij} = \\sqrt{\\varepsilon_i\\varepsilon_j}\\,(1 - k_{ij}),\\quad k_{ij}(T) = a + b\\,(T - 351.15\\,\\mathrm{K})");
     html += kx("\\varepsilon^{A_iB_j} = \\tfrac12(\\varepsilon^{A_iB_i} + \\varepsilon^{A_jB_j}),\\quad \\kappa^{A_iB_j} = \\sqrt{\\kappa^{A_iB_i}\\kappa^{A_jB_j}}\\left(\\dfrac{\\sqrt{\\sigma_i\\sigma_j}}{\\sigma_{ij}}\\right)^3");
     html += '<div class="note">' + (en
-      ? "Polar components without self-association (acetaldehyde, ethyl acetate, furfural) associate only with alcohols and water, taking ε<sup>AB</sup> = 0 and the κ<sup>AB</sup> of the partner (induced association)."
-      : "Los polares sin autoasociación (acetaldehído, acetato de etilo, furfural) se asocian solo con alcoholes y agua, con ε<sup>AB</sup> = 0 propio y el κ<sup>AB</sup> del otro (asociación inducida).") + "</div></div>";
+      ? "Pairs without a fitted k<sub>ij</sub> use k<sub>ij</sub> = 0 (pure prediction)."
+      : "Los pares sin k<sub>ij</sub> ajustado usan k<sub>ij</sub> = 0 (predicción pura).") + "</div></div>";
     html += '<div class="eq-section"><h4>' + t("pc.panel.props") + "</h4>";
     html += kx("Z = 1 + \\rho\\left(\\dfrac{\\partial \\tilde a^{res}}{\\partial \\rho}\\right)_{T,x},\\quad \\ln\\varphi_i = \\left(\\dfrac{\\partial\\, n\\tilde a^{res}}{\\partial n_i}\\right)_{T,V,n_j} - \\ln Z");
     html += kx("\\dfrac{H^R}{RT} = -T\\left(\\dfrac{\\partial \\tilde a^{res}}{\\partial T}\\right)_{\\rho} + Z - 1,\\quad \\dfrac{G^R}{RT} = \\tilde a^{res} + Z - 1 - \\ln Z,\\quad S^R = \\dfrac{H^R - G^R}{T}");
@@ -273,15 +337,16 @@
     var filasP = PCSAFT.ORDEN.map(function (k) {
       var c = PCSAFT.LIB[k];
       return "<tr><td>" + nombrePC(c) + "</td><td>" + c.m.toPrecision(5) + "</td><td>" + (c.sT ? "σ(T)" : c.s.toFixed(4)) +
-        "</td><td>" + c.e.toFixed(2) + "</td><td>" + (c.eAB ? c.eAB.toFixed(1) : "—") + "</td><td>" + (c.kAB || "—") + "</td></tr>";
+        "</td><td>" + c.e.toFixed(2) + "</td><td>" + (c.eAB ? c.eAB.toFixed(1) : "—") + "</td><td>" + (c.kAB || "—") +
+        "</td><td>" + (c.mu || "—") + "</td></tr>";
     }).join("");
     html += '<div class="eq-section"><h4>' + t("pc.tbl.params") + '</h4><div class="pc-scroll"><table class="roots-table">' +
-      "<tr><th></th><th>m</th><th>σ [Å]</th><th>ε/k [K]</th><th>ε<sup>AB</sup>/k [K]</th><th>κ<sup>AB</sup></th></tr>" + filasP + "</table></div></div>";
+      "<tr><th></th><th>m</th><th>σ [Å]</th><th>ε/k [K]</th><th>ε<sup>AB</sup>/k [K]</th><th>κ<sup>AB</sup></th><th>μ [D]</th></tr>" + filasP + "</table></div></div>";
     html += renderRefs([
       "Gross J., Sadowski G. (2001). Ind. Eng. Chem. Res. 40, 1244–1260.",
       "Gross J., Sadowski G. (2002). Ind. Eng. Chem. Res. 41, 5510–5515.",
       "Cameretti L. F., Sadowski G. (2008). Chem. Eng. Process. 47, 1018–1025.",
-      "Kleiner M., Sadowski G. (2007). J. Phys. Chem. C 111, 15544–15553.",
+      "Gross J., Vrabec J. (2006). AIChE J. 52, 1194–1204.",
       "Esper T., Bauer G., Rehner P., Gross J. (2023). Ind. Eng. Chem. Res. 62, 15300–15310."
     ]);
     $("eq-panel-pc").innerHTML = html;
@@ -289,10 +354,11 @@
 
   /* Redibuja lo que esté en pantalla al cambiar de idioma */
   window.pcsaftRedibujar = function () {
-    llenarSelect($("pc-comp"), "etanol");
-    llenarSelect($("pc-c1"), "etanol");
-    llenarSelect($("pc-c2"), "agua");
+    llenarSelect($("pc-comp"), "Etanol");
+    llenarSelect($("pc-c1"), "Etanol");
+    llenarSelect($("pc-c2"), "Agua");
     infoComp();
+    listarUsuario();
     var k1 = $("pc-c1").value, k2 = $("pc-c2").value, par = PCSAFT.kijPar(k1, k2);
     $("pc-kij-info").innerHTML = k1 === k2 ? t("err.pc.same") : (par.ajustado ? t("pc.kij.fit") : t("pc.kij.none"));
     if ($("pc-results").classList.contains("show")) {
@@ -318,12 +384,15 @@
   $("pc-calc-vle").addEventListener("click", calcVLE);
   setupToggle("eq-toggle-pc", "eq-panel-pc", renderPanelPC);
 
-  llenarSelect($("pc-comp"), "etanol");
-  llenarSelect($("pc-c1"), "etanol");
-  llenarSelect($("pc-c2"), "agua");
-  $("pc-comp").value = "etanol"; $("pc-c1").value = "etanol"; $("pc-c2").value = "agua";
+  $("pc-u-add").addEventListener("click", agregarUsuario);
+  cargarUsuario();
+  llenarSelect($("pc-comp"), "Etanol");
+  llenarSelect($("pc-c1"), "Etanol");
+  llenarSelect($("pc-c2"), "Agua");
+  $("pc-comp").value = "Etanol"; $("pc-c1").value = "Etanol"; $("pc-c2").value = "Agua";
   infoComp();
   actualizarKij();
+  listarUsuario();
 
   var vista = "cubicas";
   try { vista = localStorage.getItem("eoscalc-vista") || "cubicas"; } catch (e) { /* ignorar */ }
