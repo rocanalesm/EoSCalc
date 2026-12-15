@@ -221,7 +221,54 @@ var I18N = {
 
   /* --- referencia de las notas de clase --- */
   "ref.classnotes":      ["Notas Clase 9 — Termodinámica Avanzada (PUC, 2026-1).",
-                          "Course notes, Chemical Engineering Thermodynamics (PUC, 2026)."]
+                          "Course notes, Chemical Engineering Thermodynamics (PUC, 2026)."],
+
+  /* --- pestaña PC-SAFT --- */
+  "vista.cubicas":       ["EoS cúbicas", "Cubic EoS"],
+  "pc.card.model":       ["PC-SAFT (Gross y Sadowski)", "PC-SAFT (Gross and Sadowski)"],
+  "pc.card.pure":        ["Compuesto puro", "Pure component"],
+  "pc.card.vle":         ["Equilibrio líquido-vapor binario", "Binary vapor-liquid equilibrium"],
+  "pc.blurb":            ["EoS molecular con cadena dura, dispersión y asociación 2B. Parámetros y k<sub>ij</sub> de la calculadora de destilación (alcoholes, agua y congéneres), ajustados a datos NIST.",
+                          "Molecular EoS with hard-chain, dispersion and 2B association terms. Parameters and k<sub>ij</sub> from the distillation calculator (alcohols, water and congeners), fitted to NIST data."],
+  "pc.btn.psat":         ["P<sup>sat</sup> a esta T", "P<sup>sat</sup> at this T"],
+  "pc.btn.vle":          ["Calcular diagrama", "Calculate diagram"],
+  "pc.lbl.c1":           ["Componente 1", "Component 1"],
+  "pc.lbl.c2":           ["Componente 2", "Component 2"],
+  "pc.lbl.kijb":         ["Pendiente b [1/K]", "Slope b [1/K]"],
+  "pc.kij.fit":          ["k<sub>ij</sub>(T) = a + b (T − 351,15 K), ajustado a datos NIST. Puedes cambiarlo.",
+                          "k<sub>ij</sub>(T) = a + b (T − 351.15 K), fitted to NIST data. You can change it."],
+  "pc.kij.none":         ["Este par no tiene k<sub>ij</sub> ajustado: se usa 0 (predicción pura). Puedes ingresar uno.",
+                          "This pair has no fitted k<sub>ij</sub>: 0 is used (pure prediction). You can enter one."],
+  "pc.mode.txy":         ["Isobárico (T-x-y)", "Isobaric (T-x-y)"],
+  "pc.mode.pxy":         ["Isotérmico (P-x-y)", "Isothermal (P-x-y)"],
+  "pc.tbl.phase":        ["Fase", "Phase"],
+  "pc.tbl.dens":         ["Densidad", "Density"],
+  "pc.tbl.vm":           ["Volumen molar", "Molar volume"],
+  "pc.tbl.eta":          ["Fracción de empaquetamiento η", "Packing fraction η"],
+  "pc.tbl.psat":         ["Presión de saturación", "Saturation pressure"],
+  "pc.tbl.dhvap":        ["Entalpía de vaporización", "Enthalpy of vaporization"],
+  "pc.tbl.params":       ["Parámetros", "Parameters"],
+  "pc.tbl.source":       ["Fuente", "Source"],
+  "pc.tbl.stable":       ["estable", "stable"],
+  "pc.tbl.metastable":   ["metaestable", "metastable"],
+  "pc.vle.az":           ["Azeótropo: x<sub>1</sub> = y<sub>1</sub> ≈ ", "Azeotrope: x<sub>1</sub> = y<sub>1</sub> ≈ "],
+  "pc.vle.noaz":         ["Sin azeótropo en este diagrama.", "No azeotrope in this diagram."],
+  "pc.vle.partial":      ["Algunos puntos no convergieron y se omitieron.", "Some points did not converge and were left out."],
+  "pc.vle.liq":          ["burbuja (líquido)", "bubble (liquid)"],
+  "pc.vle.vap":          ["rocío (vapor)", "dew (vapor)"],
+  "pc.vle.note":         ["Cálculo de punto de burbuja con φ de PC-SAFT en ambas fases. No se verifica la separación líquido-líquido: en pares parcialmente miscibles (por ejemplo, acetato de etilo o alcoholes C4 y C5 con agua) la curva puede no ser estable.",
+                          "Bubble-point calculation with PC-SAFT φ in both phases. Liquid-liquid splitting is not checked: for partially miscible pairs (for example ethyl acetate or C4 and C5 alcohols with water) the curve may not be stable."],
+  "pc.panel.terms":      ["Contribuciones a la energía de Helmholtz residual", "Contributions to the residual Helmholtz energy"],
+  "pc.panel.props":      ["Propiedades residuales", "Residual properties"],
+  "pc.panel.mix":        ["Reglas de combinación", "Combining rules"],
+  "err.pc.same":         ["Elige dos componentes distintos.", "Pick two different components."],
+  "err.pc.noroot":       ["PC-SAFT no encontró una densidad a esa T y P.", "PC-SAFT found no density at that T and P."],
+  "err.pc.psatfail":     ["La iteración de P<sup>sat</sup> no convergió.", "The P<sup>sat</sup> iteration did not converge."],
+  "err.pc.supercrit":    ["A esta T las fases líquido y vapor coinciden: T está cerca o sobre la temperatura crítica del modelo.",
+                          "At this T the liquid and vapor phases coincide: T is near or above the model's critical temperature."],
+  "err.pc.vlefail":      ["No se pudo calcular el diagrama (¿la condición está sobre el punto crítico de algún componente?).",
+                          "The diagram could not be calculated (is the condition above a component's critical point?)."],
+  "err.pc.kij":          ["k<sub>ij</sub> debe ser un número.", "k<sub>ij</sub> must be a number."]
 };
 
 /* Acceso a un texto. Si falta la clave, devuelve la clave, que hace
@@ -278,6 +325,7 @@ function setLang(nuevo) {
   if (sat && sat.classList.contains("show") && typeof calculateSat === "function") {
     calculateSat();
   }
+  if (typeof pcsaftRedibujar === "function") pcsaftRedibujar();
   var panelSat = document.getElementById("eq-panel-sat");
   if (panelSat && panelSat.classList.contains("open") && typeof renderSatPanel === "function") {
     renderSatPanel();

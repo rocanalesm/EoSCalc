@@ -177,6 +177,25 @@
     background:var(--good-wash);border-left:3px solid var(--good);
     border-radius:4px;font-size:13px;line-height:1.5}
   .stab-block .stab-conclusion strong{color:var(--good)}
+  /* Pestañas principales: cúbicas / PC-SAFT */
+  .vistas{display:flex;gap:6px;margin-bottom:12px}
+  .vistas button{flex:1;padding:10px 12px;background:var(--panel2);color:var(--muted);
+    border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:600;
+    cursor:pointer;font-family:inherit}
+  .vistas button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .pc-chart{width:100%;height:auto;margin-top:10px;background:var(--panel3);
+    border:1px solid var(--border-soft);border-radius:8px}
+  .pc-chart text{fill:var(--muted);font-size:11px;font-family:inherit}
+  .pc-chart .ax{stroke:var(--border);stroke-width:1}
+  .pc-chart .grid{stroke:var(--border-soft);stroke-width:1}
+  .pc-chart .liq{stroke:var(--navy);stroke-width:2;fill:none}
+  .pc-chart .vap{stroke:var(--teal);stroke-width:2;fill:none}
+  .pc-chart .diag{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;fill:none}
+  .pc-chart .az{fill:var(--ucred)}
+  @media (prefers-color-scheme: dark){ .pc-chart .liq{stroke:#8fb8e0} }
+  .pc-legend{font-size:12px;color:var(--muted);margin-top:4px}
+  .pc-legend span{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
+  .pc-scroll{max-height:320px;overflow:auto;margin-top:8px}
   /* Selector de idioma, en el encabezado */
   #lang-toggle{background:transparent;color:var(--header-fg);
     border:1px solid rgba(255,255,255,.45);
@@ -197,6 +216,13 @@
   <button id="lang-toggle" type="button" title="Switch to English" aria-label="Switch to English">EN</button>
 </header>
 <main>
+
+<div class="vistas" role="tablist">
+  <button class="vista-btn active" data-vista="cubicas" role="tab" data-i18n="vista.cubicas">EoS cúbicas</button>
+  <button class="vista-btn" data-vista="pcsaft" role="tab">PC-SAFT</button>
+</div>
+
+<div id="vista-cubicas">
 
 <div class="card">
   <h2 data-i18n="card.eos">Ecuación de estado</h2>
@@ -315,9 +341,102 @@
   </div>
 </div>
 
+</div><!-- /vista-cubicas -->
+
+<div id="vista-pcsaft" style="display:none">
+
+<div class="card">
+  <h2 data-i18n="pc.card.model">PC-SAFT (Gross y Sadowski)</h2>
+  <div class="info" style="margin-top:0" data-i18n="pc.blurb"></div>
+  <button class="eq-toggle" id="eq-toggle-pc" type="button">
+    <span class="arrow">&#9656;</span> <span data-i18n="toggle.eos">Ver ecuaciones y parámetros</span>
+  </button>
+  <div class="eq-panel" id="eq-panel-pc"></div>
+</div>
+
+<div class="card">
+  <h2 data-i18n="pc.card.pure">Compuesto puro</h2>
+  <label data-i18n="card.component">Componente</label>
+  <select id="pc-comp"></select>
+  <div class="info" id="pc-comp-info"></div>
+  <div class="row" style="margin-top:6px">
+    <div>
+      <label data-i18n="lbl.temperature">Temperatura</label>
+      <div class="row3">
+        <input type="number" id="pc-T" step="0.01" value="298.15" placeholder="T">
+        <select id="pc-T-unit"><option value="K" selected>K</option><option value="C">&deg;C</option></select>
+      </div>
+    </div>
+    <div>
+      <label data-i18n="lbl.pressure">Presión</label>
+      <div class="row3">
+        <input type="number" id="pc-P" step="0.01" value="1.01325" placeholder="P">
+        <select id="pc-P-unit">
+          <option value="bar" selected>bar</option><option value="atm">atm</option>
+          <option value="kPa">kPa</option><option value="MPa">MPa</option><option value="psi">psi</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <button class="primary" id="pc-calc" data-i18n="btn.calc">Calcular</button>
+    <button class="primary" id="pc-calc-sat" data-i18n="pc.btn.psat">P<sup>sat</sup> a esta T</button>
+  </div>
+  <div class="err" id="pc-err"></div>
+  <div class="results" id="pc-results" style="margin-top:14px">
+    <div id="pc-phase-line" style="margin-bottom:10px"></div>
+    <table class="props" id="pc-table"></table>
+  </div>
+</div>
+
+<div class="card">
+  <h2 data-i18n="pc.card.vle">Equilibrio líquido-vapor binario</h2>
+  <div class="row">
+    <div><label data-i18n="pc.lbl.c1">Componente 1</label><select id="pc-c1"></select></div>
+    <div><label data-i18n="pc.lbl.c2">Componente 2</label><select id="pc-c2"></select></div>
+  </div>
+  <div class="row">
+    <div><label>k<sub>ij</sub> (a)</label><input type="number" id="pc-kij-a" step="0.0001"></div>
+    <div><label data-i18n="pc.lbl.kijb">Pendiente b [1/K]</label><input type="number" id="pc-kij-b" step="0.00001"></div>
+  </div>
+  <div class="info" id="pc-kij-info"></div>
+  <div class="tabs" style="margin-top:10px">
+    <button class="pc-mode-btn tab-like active" data-pcmode="txy" data-i18n="pc.mode.txy">Isobárico (T-x-y)</button>
+    <button class="pc-mode-btn tab-like" data-pcmode="pxy" data-i18n="pc.mode.pxy">Isotérmico (P-x-y)</button>
+  </div>
+  <div id="pc-vle-P">
+    <label data-i18n="lbl.pressure">Presión</label>
+    <div class="row3">
+      <input type="number" id="pc-vP" step="0.01" value="1.01325">
+      <select id="pc-vP-unit">
+        <option value="bar" selected>bar</option><option value="atm">atm</option>
+        <option value="kPa">kPa</option><option value="MPa">MPa</option><option value="psi">psi</option>
+      </select>
+    </div>
+  </div>
+  <div id="pc-vle-T" style="display:none">
+    <label data-i18n="lbl.temperature">Temperatura</label>
+    <div class="row3">
+      <input type="number" id="pc-vT" step="0.01" value="343.15">
+      <select id="pc-vT-unit"><option value="K" selected>K</option><option value="C">&deg;C</option></select>
+    </div>
+  </div>
+  <button class="primary" id="pc-calc-vle" data-i18n="pc.btn.vle">Calcular diagrama</button>
+  <div class="err" id="pc-err-vle"></div>
+  <div class="results" id="pc-results-vle" style="margin-top:14px">
+    <div id="pc-vle-summary"></div>
+    <div id="pc-chart-box"></div>
+    <div id="pc-xy-box"></div>
+    <div class="pc-scroll"><table class="roots-table" id="pc-vle-table"></table></div>
+    <div class="info" data-i18n="pc.vle.note"></div>
+  </div>
+</div>
+
+</div><!-- /vista-pcsaft -->
+
 <div class="footer">
   Separation Thermodynamics and Extraction Processes (STEP)<br>
-  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.4.0
+  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.5.0
 </div>
 
 </main>
@@ -326,6 +445,8 @@
 <script src="eos-engine.js"></script>
 <script src="eos-formulas.js"></script>
 <script src="eos-psat.js"></script>
+<script src="eos-pcsaft.js"></script>
 <script src="eos-ui.js"></script>
+<script src="eos-pcsaft-ui.js"></script>
 </body>
 </html>
