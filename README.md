@@ -84,4 +84,7 @@ Catolica de Chile, 2026.
 | `eos-ui.js` | Interfaz, tablas y renderizado de formulas |
 | `manifest.json`, `sw.js` | Metadata PWA y cache offline |
 | `katex/` | KaTeX local, con su propia licencia MIT adentro |
+| `docs/` | Guia de instalacion y validacion (ES/EN) |
+| `tests/navegador/` | Pruebas con Playwright sobre la app en el navegador |
+| `openspec/` | Specs y propuestas de cambio (OpenSpec) |
 | `LICENSE` | Licencia BSD 3-Clause del codigo |

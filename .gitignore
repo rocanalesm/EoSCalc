@@ -1,0 +1,11 @@
+# Salidas generadas por build_distribucion.py
+dist/
+# Material de referencia que no se redistribuye (PDFs de artículos)
+*.pdf
+# Notas de clase locales
+Psat/
+# Varios
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db

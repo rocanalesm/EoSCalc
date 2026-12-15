@@ -83,4 +83,7 @@ Catolica de Chile, 2026.
 | `eos-ui.js` | Interface, tables and formula rendering |
 | `manifest.json`, `sw.js` | PWA metadata and offline cache |
 | `katex/` | Local KaTeX, with its own MIT license inside |
+| `docs/` | Install and validation guide (ES/EN) |
+| `tests/navegador/` | Playwright tests of the app in the browser |
+| `openspec/` | Specs and change proposals (OpenSpec) |
 | `LICENSE` | BSD 3-Clause license for the code |
