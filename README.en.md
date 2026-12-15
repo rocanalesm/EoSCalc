@@ -1,4 +1,4 @@
-# EoSCalc v1.7.0
+# EoSCalc v1.8.0
 
 *Version en espanol: [README.md](README.md)*
 
@@ -50,7 +50,7 @@ It becomes one more icon and works offline after the first visit.
 ## Updating the app
 
 Replace the files in the repository and **bump the cache version in
-`sw.js`** (the `CACHE` constant, currently `eos-calc-v1.7.0`). Without that
+`sw.js`** (the `CACHE` constant, currently `eos-calc-v1.8.0`). Without that
 change, anyone who already installed it keeps seeing the old version. The
 convention is that the cache carries the same number as the app.
 
@@ -81,7 +81,7 @@ permissions, not trademark ones.
 contributors, MIT license); its text is in `katex/LICENSE` and must be kept
 in any redistribution.
 
-**Suggested citation:** R. I. Canales M., *EoSCalc* v1.7.0, Separation
+**Suggested citation:** R. I. Canales M., *EoSCalc* v1.8.0, Separation
 Thermodynamics and Extraction Processes (STEP), Pontificia Universidad
 Catolica de Chile, 2026.
 

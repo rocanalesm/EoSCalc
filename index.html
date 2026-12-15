@@ -196,6 +196,14 @@
   .pc-legend{font-size:12px;color:var(--muted);margin-top:4px}
   .pc-legend span{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
   .pc-scroll{max-height:320px;overflow:auto;margin-top:8px}
+  textarea.pc-data{width:100%;padding:10px 12px;background:var(--panel2);color:var(--text);
+    border:1px solid var(--border);border-radius:8px;font-size:13px;
+    font-family:"SF Mono",Menlo,monospace;resize:vertical}
+  .pc-file{font-size:12px;color:var(--accent);cursor:pointer;margin-top:4px}
+  .pc-file input{font-size:12px;color:var(--muted)}
+  label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text);margin-top:10px}
+  label.chk input{margin-top:3px}
+  .pc-chart .exp{fill:var(--ucred)}
   .pc-user-row{display:flex;justify-content:space-between;align-items:center;gap:8px;
     padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:13px}
   .pc-user-row button{background:transparent;color:var(--bad);border:1px solid var(--border);
@@ -395,6 +403,55 @@
 </div>
 
 <div class="card">
+  <h2 data-i18n="fit.card">Ajustar parámetros a datos</h2>
+  <div class="info" style="margin-top:0" data-i18n="fit.blurb"></div>
+  <label data-i18n="pc.user.name">Nombre</label>
+  <input type="text" id="fit-name" data-i18n-ph="ph.substance" placeholder="Mi sustancia">
+  <div class="row">
+    <div><label>M [g/mol]</label><input type="number" id="fit-M" step="0.001"></div>
+    <div><label data-i18n="pc.user.mu">μ [D] (opcional)</label><input type="number" id="fit-mu" step="0.001"></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="fit-asoc"> <span data-i18n="fit.asoc">Asociante (ajustar también ε<sup>AB</sup>/k y κ<sup>AB</sup>, esquema 2B)</span></label>
+  <div class="row" style="margin-top:6px">
+    <div><label data-i18n="fit.punit">Unidad de presión de los datos</label>
+      <select id="fit-P-unit"><option value="bar" selected>bar</option><option value="kPa">kPa</option><option value="MPa">MPa</option><option value="atm">atm</option><option value="Pa">Pa</option><option value="psi">psi</option></select></div>
+    <div><label data-i18n="fit.tunit">Unidad de temperatura</label>
+      <select id="fit-T-unit"><option value="K" selected>K</option><option value="C">&deg;C</option></select></div>
+  </div>
+  <label data-i18n="fit.psat">Presión de vapor: T y P<sup>sat</sup>, una fila por punto</label>
+  <textarea id="fit-psat" rows="6" class="pc-data" placeholder="300  0.0354&#10;350  0.4168&#10;400  2.458"></textarea>
+  <label class="pc-file"><span data-i18n="fit.csv">Cargar CSV</span> <input type="file" accept=".csv,.txt,.tsv" data-target="fit-psat"></label>
+  <label data-i18n="fit.dens">Densidad de líquido: T, ρ [kg/m³] y P opcional (si falta, se usa P<sup>sat</sup> del modelo)</label>
+  <textarea id="fit-dens" rows="6" class="pc-data" placeholder="300  996.5&#10;350  973.7&#10;400  937.5"></textarea>
+  <label class="pc-file"><span data-i18n="fit.csv">Cargar CSV</span> <input type="file" accept=".csv,.txt,.tsv" data-target="fit-dens"></label>
+  <button class="eq-toggle" id="fit-ini-toggle" type="button">
+    <span class="arrow">&#9656;</span> <span data-i18n="fit.ini">Valores iniciales (opcional)</span>
+  </button>
+  <div class="eq-panel" id="fit-ini-panel">
+    <div class="row">
+      <div><label>m</label><input type="number" id="fit-m0" step="0.0001"></div>
+      <div><label>σ [Å]</label><input type="number" id="fit-s0" step="0.0001"></div>
+    </div>
+    <div class="row">
+      <div><label>ε/k [K]</label><input type="number" id="fit-e0" step="0.01"></div>
+      <div><label>ε<sup>AB</sup>/k [K]</label><input type="number" id="fit-eAB0" step="0.1"></div>
+    </div>
+    <label>κ<sup>AB</sup></label><input type="number" id="fit-kAB0" step="0.0001">
+  </div>
+  <button class="primary" id="fit-run" data-i18n="fit.run">Ajustar</button>
+  <div class="info" id="fit-progress"></div>
+  <div class="err" id="fit-err"></div>
+  <div class="results" id="fit-results" style="margin-top:14px">
+    <table class="props" id="fit-table"></table>
+    <div id="fit-chart-P"></div>
+    <div id="fit-chart-rho"></div>
+    <div class="pc-scroll"><table class="roots-table" id="fit-points"></table></div>
+    <button class="primary" id="fit-save" data-i18n="fit.save">Guardar como compuesto</button>
+    <div class="info" id="fit-saved"></div>
+  </div>
+</div>
+
+<div class="card">
   <h2 data-i18n="pc.card.user">Agregar compuestos</h2>
   <div class="info" style="margin-top:0" data-i18n="pc.user.blurb"></div>
   <label data-i18n="pc.user.name">Nombre</label>
@@ -474,7 +531,7 @@
 
 <div class="footer">
   Separation Thermodynamics and Extraction Processes (STEP)<br>
-  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.7.0
+  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.8.0
 </div>
 
 </main>

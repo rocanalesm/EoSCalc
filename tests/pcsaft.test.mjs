@@ -153,3 +153,45 @@ test('Textos de la pestaña PC-SAFT en los dos idiomas', () => {
     assert.ok(v[0] && v[1], k);
   }
 });
+
+// ---------------- Ajuste de parámetros (OpenSpec: ajuste-pcsaft-puro) ----------------
+
+const sintetico = (k, Ts) => {
+  const c = PC.LIB[k];
+  return { M: c.M, mu: c.mu || 0,
+           psat: Ts.map((T) => [T, PC.psatC(c, T)]),
+           dens: Ts.map((T) => [T, PC.densLiqC(c, T, PC.psatC(c, T))]) };
+};
+
+test('Ajuste recupera los parámetros del n-hexano a partir de datos generados', () => {
+  const r = PC.ajustar(sintetico('n-Hexano', [260, 300, 340, 380, 420, 460]), {});
+  const c = PC.LIB['n-Hexano'];
+  cerca(r.param.m, c.m, 1e-5, 'm'); cerca(r.param.s, c.s, 1e-5, 'σ'); cerca(r.param.e, c.e, 1e-5, 'ε/k');
+  assert.ok(r.aadP < 1e-5 && r.aadRho < 1e-5);
+});
+
+test('Ajuste con μ fijo recupera los parámetros de la acetona', () => {
+  const r = PC.ajustar(sintetico('Acetona', [260, 300, 340, 380, 420]), {});
+  const c = PC.LIB['Acetona'];
+  cerca(r.param.m, c.m, 1e-5, 'm'); cerca(r.param.s, c.s, 1e-5, 'σ'); cerca(r.param.e, c.e, 1e-5, 'ε/k');
+});
+
+test('Ajuste asociante del agua con datos de tablas de vapor', () => {
+  const T = [300, 325, 350, 375, 400, 425, 450, 475, 500];
+  const P = [3.537, 13.53, 41.68, 108.7, 245.8, 500.2, 932.0, 1616, 2639];
+  const rho = [996.5, 987.1, 973.7, 956.8, 937.5, 915.3, 890.3, 862.2, 831.3];
+  const r = PC.ajustar({ M: 18.015, psat: T.map((x, i) => [x, P[i] * 1e3]), dens: T.map((x, i) => [x, rho[i]]) }, { asoc: true });
+  assert.ok(r.aadP < 0.5, `%AAD P ${r.aadP}`);
+  assert.ok(r.aadRho < 1, `%AAD ρ ${r.aadRho}`);
+  assert.ok(r.param.eAB > 0 && r.param.kAB > 0);
+});
+
+test('Ajuste: errores de datos', () => {
+  assert.throws(() => PC.ajuste({ M: 0, psat: [[300, 1e5]] }), /err.fit.M/);
+  assert.throws(() => PC.ajuste({ M: 50, psat: [[300, 1e5], [310, 1.2e5]] }), /err.fit.pocos/);
+});
+
+test('Lectura de datos pegados', () => {
+  const f = PC.leerTabla('T;P\n300;3,537\n310\t6,2\n# comentario\n320 10.5\n330,15.0\n');
+  assert.deepEqual([...f].map((x) => [...x]), [[300, 3.537], [310, 6.2], [320, 10.5], [330, 15]]);
+});
