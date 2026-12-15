@@ -38,7 +38,7 @@
   }
 
   /* ---------------- vistas ---------------- */
-  var VISTAS = ["cubicas", "pcsaft", "binario"];
+  var VISTAS = ["cubicas", "pcsaft", "binario", "gamma"];
   function mostrarVista(v) {
     if (VISTAS.indexOf(v) < 0) v = "cubicas";
     document.querySelectorAll(".vista-btn").forEach(function (b) {
@@ -283,6 +283,7 @@
     });
   }
   function refrescarSelects() {
+    if (typeof actividadRefrescar === "function") actividadRefrescar();
     llenarSelect($("pc-comp"), "Etanol");
     llenarSelect($("pc-c1"), "Etanol");
     llenarSelect($("pc-c2"), "Agua");

@@ -233,6 +233,7 @@
   <button class="vista-btn active" data-vista="cubicas" role="tab" data-i18n="vista.cubicas">EoS cúbicas</button>
   <button class="vista-btn" data-vista="pcsaft" role="tab">PC-SAFT</button>
   <button class="vista-btn" data-vista="binario" role="tab" data-i18n="vista.binario">Binario (EoS)</button>
+  <button class="vista-btn" data-vista="gamma" role="tab" data-i18n="vista.gamma">Binario (γ)</button>
 </div>
 
 <div id="vista-cubicas">
@@ -529,9 +530,89 @@
 
 </div><!-- /vista-binario -->
 
+<div id="vista-gamma" style="display:none">
+
+<div class="card">
+  <h2 data-i18n="g.card">Equilibrio binario con coeficientes de actividad</h2>
+  <div class="info" style="margin-top:0" data-i18n="g.blurb"></div>
+  <div class="row">
+    <div><label data-i18n="pc.lbl.c1">Componente 1</label><select id="g-c1"></select></div>
+    <div><label data-i18n="pc.lbl.c2">Componente 2</label><select id="g-c2"></select></div>
+  </div>
+  <label data-i18n="bin.lbl.model">Modelo</label>
+  <select id="g-model">
+    <option value="margules1">Margules (1 parámetro)</option>
+    <option value="margules2">Margules (2 parámetros)</option>
+    <option value="vanlaar">Van Laar</option>
+    <option value="wilson">Wilson</option>
+    <option value="nrtl" selected>NRTL</option>
+    <option value="uniquac">UNIQUAC</option>
+    <option value="unifac">UNIFAC</option>
+    <option value="unifacdo">UNIFAC (Dortmund)</option>
+  </select>
+  <div class="eos-eq" id="g-eq"></div>
+  <div class="info" id="g-model-info"></div>
+  <div class="row" id="g-pars">
+    <div id="g-box1"><label id="g-l1">A12</label><input type="number" id="g-p1" step="any" value="0"></div>
+    <div id="g-box2"><label id="g-l2">A21</label><input type="number" id="g-p2" step="any" value="0"></div>
+  </div>
+  <div id="g-box-alfa"><label>α (NRTL)</label><input type="number" id="g-alfa" step="0.01" value="0.3"></div>
+  <div class="tabs" style="margin-top:10px">
+    <button class="g-mode-btn active" data-gmode="txy" data-i18n="pc.mode.txy">Isobárico (T-x-y)</button>
+    <button class="g-mode-btn" data-gmode="pxy" data-i18n="pc.mode.pxy">Isotérmico (P-x-y)</button>
+  </div>
+  <div id="g-vP">
+    <label data-i18n="lbl.pressure">Presión</label>
+    <div class="row3">
+      <input type="number" id="g-P" step="0.01" value="1.01325">
+      <select id="g-P-unit"><option value="bar" selected>bar</option><option value="atm">atm</option><option value="kPa">kPa</option><option value="MPa">MPa</option><option value="psi">psi</option></select>
+    </div>
+  </div>
+  <div id="g-vT" style="display:none">
+    <label data-i18n="lbl.temperature">Temperatura</label>
+    <div class="row3">
+      <input type="number" id="g-T" step="0.01" value="343.15">
+      <select id="g-T-unit"><option value="K" selected>K</option><option value="C">&deg;C</option></select>
+    </div>
+  </div>
+  <button class="primary" id="g-calc" data-i18n="pc.btn.vle">Calcular diagrama</button>
+  <div class="err" id="g-err"></div>
+  <div class="results" id="g-results" style="margin-top:14px">
+    <div id="g-summary"></div>
+    <div id="g-chart"></div>
+    <div id="g-chart-xy"></div>
+    <div class="pc-scroll"><table class="roots-table" id="g-table"></table></div>
+    <div class="info" data-i18n="g.note"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 data-i18n="g.fit.card">Ajustar parámetros binarios</h2>
+  <div class="info" style="margin-top:0" data-i18n="g.fit.blurb"></div>
+  <div class="row">
+    <div><label data-i18n="fit.tunit">Unidad de temperatura</label>
+      <select id="g-fit-T-unit"><option value="K" selected>K</option><option value="C">&deg;C</option></select></div>
+    <div><label data-i18n="fit.punit">Unidad de presión de los datos</label>
+      <select id="g-fit-P-unit"><option value="bar">bar</option><option value="kPa" selected>kPa</option><option value="MPa">MPa</option><option value="atm">atm</option><option value="Pa">Pa</option><option value="psi">psi</option></select></div>
+  </div>
+  <label data-i18n="g.fit.data">Datos: T, P, x<sub>1</sub> y y<sub>1</sub> (opcional), una fila por punto</label>
+  <textarea id="g-fit-data" rows="8" class="pc-data" placeholder="351.4  101.325  0.894  0.894"></textarea>
+  <label class="pc-file"><span data-i18n="fit.csv">Cargar CSV</span> <input type="file" accept=".csv,.txt,.tsv" data-target="g-fit-data"></label>
+  <button class="primary" id="g-fit-run" data-i18n="fit.run">Ajustar</button>
+  <div class="err" id="g-fit-err"></div>
+  <div class="results" id="g-fit-results" style="margin-top:14px">
+    <table class="props" id="g-fit-table"></table>
+    <div id="g-fit-chart"></div>
+    <div class="pc-scroll"><table class="roots-table" id="g-fit-points"></table></div>
+    <div class="info" data-i18n="g.fit.used"></div>
+  </div>
+</div>
+
+</div><!-- /vista-gamma -->
+
 <div class="footer">
   Separation Thermodynamics and Extraction Processes (STEP)<br>
-  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.8.0
+  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.9.0
 </div>
 
 </main>
@@ -541,7 +622,10 @@
 <script src="eos-formulas.js"></script>
 <script src="eos-psat.js"></script>
 <script src="eos-pcsaft.js"></script>
+<script src="eos-unifac-datos.js"></script>
+<script src="eos-actividad.js"></script>
 <script src="eos-ui.js"></script>
 <script src="eos-pcsaft-ui.js"></script>
+<script src="eos-actividad-ui.js"></script>
 </body>
 </html>
