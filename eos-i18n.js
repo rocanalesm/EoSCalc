@@ -225,6 +225,10 @@ var I18N = {
 
   /* --- pestaña PC-SAFT --- */
   "vista.cubicas":       ["EoS cúbicas", "Cubic EoS"],
+  "vista.binario":       ["Binario (EoS)", "Binary (EoS)"],
+  "bin.lbl.model":       ["Modelo", "Model"],
+  "bin.model.note":      ["Por ahora solo PC-SAFT; aquí se agregarán las cúbicas con reglas de mezclado. Los compuestos son los de la pestaña PC-SAFT, incluidos los que agregues.",
+                          "PC-SAFT only for now; cubic EoS with mixing rules will be added here. The components are those of the PC-SAFT tab, including the ones you add."],
   "pc.card.model":       ["PC-SAFT (Gross y Sadowski)", "PC-SAFT (Gross and Sadowski)"],
   "pc.card.pure":        ["Compuesto puro", "Pure component"],
   "pc.card.vle":         ["Equilibrio líquido-vapor binario", "Binary vapor-liquid equilibrium"],

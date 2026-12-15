@@ -224,6 +224,7 @@
 <div class="vistas" role="tablist">
   <button class="vista-btn active" data-vista="cubicas" role="tab" data-i18n="vista.cubicas">EoS cúbicas</button>
   <button class="vista-btn" data-vista="pcsaft" role="tab">PC-SAFT</button>
+  <button class="vista-btn" data-vista="binario" role="tab" data-i18n="vista.binario">Binario (EoS)</button>
 </div>
 
 <div id="vista-cubicas">
@@ -394,7 +395,40 @@
 </div>
 
 <div class="card">
+  <h2 data-i18n="pc.card.user">Agregar compuestos</h2>
+  <div class="info" style="margin-top:0" data-i18n="pc.user.blurb"></div>
+  <label data-i18n="pc.user.name">Nombre</label>
+  <input type="text" id="pc-u-name" data-i18n-ph="ph.substance" placeholder="Mi sustancia">
+  <div class="row">
+    <div><label>M [g/mol]</label><input type="number" id="pc-u-M" step="0.001"></div>
+    <div><label data-i18n="pc.user.m">m (segmentos)</label><input type="number" id="pc-u-m" step="0.0001"></div>
+  </div>
+  <div class="row">
+    <div><label>σ [Å]</label><input type="number" id="pc-u-s" step="0.0001"></div>
+    <div><label>ε/k [K]</label><input type="number" id="pc-u-e" step="0.01"></div>
+  </div>
+  <div class="row">
+    <div><label data-i18n="pc.user.eab">ε<sup>AB</sup>/k [K] (opcional)</label><input type="number" id="pc-u-eAB" step="0.1"></div>
+    <div><label data-i18n="pc.user.kab">κ<sup>AB</sup> (opcional)</label><input type="number" id="pc-u-kAB" step="0.0001"></div>
+  </div>
+  <label data-i18n="pc.user.mu">μ [D] (opcional)</label>
+  <input type="number" id="pc-u-mu" step="0.001">
+  <button class="primary" id="pc-u-add" data-i18n="pc.user.add">Agregar</button>
+  <div class="err" id="pc-err-user"></div>
+  <div id="pc-user-list" style="margin-top:10px"></div>
+</div>
+
+</div><!-- /vista-pcsaft -->
+
+<div id="vista-binario" style="display:none">
+
+<div class="card">
   <h2 data-i18n="pc.card.vle">Equilibrio líquido-vapor binario</h2>
+  <label data-i18n="bin.lbl.model">Modelo</label>
+  <select id="bin-model">
+    <option value="pcsaft" selected>PC-SAFT (Gross y Sadowski)</option>
+  </select>
+  <div class="info" data-i18n="bin.model.note"></div>
   <div class="row">
     <div><label data-i18n="pc.lbl.c1">Componente 1</label><select id="pc-c1"></select></div>
     <div><label data-i18n="pc.lbl.c2">Componente 2</label><select id="pc-c2"></select></div>
@@ -436,35 +470,11 @@
   </div>
 </div>
 
-<div class="card">
-  <h2 data-i18n="pc.card.user">Agregar compuestos</h2>
-  <div class="info" style="margin-top:0" data-i18n="pc.user.blurb"></div>
-  <label data-i18n="pc.user.name">Nombre</label>
-  <input type="text" id="pc-u-name" data-i18n-ph="ph.substance" placeholder="Mi sustancia">
-  <div class="row">
-    <div><label>M [g/mol]</label><input type="number" id="pc-u-M" step="0.001"></div>
-    <div><label data-i18n="pc.user.m">m (segmentos)</label><input type="number" id="pc-u-m" step="0.0001"></div>
-  </div>
-  <div class="row">
-    <div><label>σ [Å]</label><input type="number" id="pc-u-s" step="0.0001"></div>
-    <div><label>ε/k [K]</label><input type="number" id="pc-u-e" step="0.01"></div>
-  </div>
-  <div class="row">
-    <div><label data-i18n="pc.user.eab">ε<sup>AB</sup>/k [K] (opcional)</label><input type="number" id="pc-u-eAB" step="0.1"></div>
-    <div><label data-i18n="pc.user.kab">κ<sup>AB</sup> (opcional)</label><input type="number" id="pc-u-kAB" step="0.0001"></div>
-  </div>
-  <label data-i18n="pc.user.mu">μ [D] (opcional)</label>
-  <input type="number" id="pc-u-mu" step="0.001">
-  <button class="primary" id="pc-u-add" data-i18n="pc.user.add">Agregar</button>
-  <div class="err" id="pc-err-user"></div>
-  <div id="pc-user-list" style="margin-top:10px"></div>
-</div>
-
-</div><!-- /vista-pcsaft -->
+</div><!-- /vista-binario -->
 
 <div class="footer">
   Separation Thermodynamics and Extraction Processes (STEP)<br>
-  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.6.0
+  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.7.0
 </div>
 
 </main>

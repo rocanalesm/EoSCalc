@@ -38,12 +38,13 @@
   }
 
   /* ---------------- vistas ---------------- */
+  var VISTAS = ["cubicas", "pcsaft", "binario"];
   function mostrarVista(v) {
+    if (VISTAS.indexOf(v) < 0) v = "cubicas";
     document.querySelectorAll(".vista-btn").forEach(function (b) {
       b.classList.toggle("active", b.dataset.vista === v);
     });
-    $("vista-cubicas").style.display = v === "cubicas" ? "block" : "none";
-    $("vista-pcsaft").style.display = v === "pcsaft" ? "block" : "none";
+    VISTAS.forEach(function (k) { $("vista-" + k).style.display = k === v ? "block" : "none"; });
     try { localStorage.setItem("eoscalc-vista", v); } catch (e) { /* ignorar */ }
   }
 
@@ -396,6 +397,7 @@
 
   var vista = "cubicas";
   try { vista = localStorage.getItem("eoscalc-vista") || "cubicas"; } catch (e) { /* ignorar */ }
-  if (location.hash === "#pcsaft") vista = "pcsaft";
-  mostrarVista(vista === "pcsaft" ? "pcsaft" : "cubicas");
+  var h = location.hash.replace("#", "");
+  if (VISTAS.indexOf(h) >= 0) vista = h;
+  mostrarVista(vista);
 })();
