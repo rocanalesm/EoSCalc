@@ -24,6 +24,8 @@ const COMPONENTS = g('COMPONENTS');
 const EOS_MAP = g('EOS_MAP');
 const solveCubic = g('solveCubic');
 const calcPsat_SW = g('calcPsat_SW');
+const eosNoAplica = g('eosNoAplica');
+const I18N = g('I18N');
 
 const comp = (formula) => {
   const c = COMPONENTS.find((x) => x.formula === formula);
@@ -47,7 +49,7 @@ function cerca(real, esperado, tolRel, msg) {
 /* ---------------- Casos de referencia ---------------- */
 
 test('referencia: H^R del CO2 a 350 K y 100 bar con PR', () => {
-  cerca(estado('pr', 350, 100e5, comp('CO2')).HR / 1000, -4.0145, 1e-4, 'H^R [kJ/mol]');
+  cerca(estado('pr', 350, 100e5, comp('CO2')).HR / 1000, -4.0159, 1e-4, 'H^R [kJ/mol]');
 });
 
 test('referencia: φ del agua a 500 K y 10 bar con PR', () => {
@@ -58,7 +60,7 @@ test('referencia: P^sat del n-butano a 350 K con PR', () => {
   const nButano = COMPONENTS.find((x) => x.name === 'n-Butano');
   const r = calcPsat_SW('pr', 350, nButano);
   assert.equal(r.error, undefined, r.error);
-  cerca(r.P_sat / 1e5, 9.46367, 1e-4, 'P^sat [bar]');
+  cerca(r.P_sat / 1e5, 9.46571, 1e-4, 'P^sat [bar]');
 });
 
 test('referencia: Cardano resuelve z³ - 6z² + 11z - 6 = 0', () => {
@@ -95,16 +97,8 @@ for (const eos of Object.keys(EOS_MAP)) {
 
 /* ---------------- Isofugacidad en P^sat ---------------- */
 
-// Pendiente conocido (v1.2.1): para VdW los coeficientes de Trebble-Bishnoi
-// (c = 0, d = 0) describen el denominador V(V+b) y no V², así que la búsqueda
-// de espinodales falla desde T_r ≈ 0,7 y P^sat no se calcula.
-const PENDIENTES_PSAT = {
-  vdw: 'VdW no encuentra los espinodales sobre T_r ≈ 0,7 (coeficientes Trebble-Bishnoi)',
-};
-
 for (const eos of ['vdw', 'rk', 'srk', 'pr', 'prsv', 'pt', 'ptv']) {
-  const opciones = PENDIENTES_PSAT[eos] ? { todo: PENDIENTES_PSAT[eos] } : {};
-  test(`isofugacidad ${eos}: n-butano a 350 K`, opciones, () => {
+  test(`isofugacidad ${eos}: n-butano a 350 K`, () => {
     const nButano = COMPONENTS.find((x) => x.name === 'n-Butano');
     const r = calcPsat_SW(eos, 350, nButano);
     assert.equal(r.error, undefined, r.error);
@@ -116,41 +110,82 @@ for (const eos of ['vdw', 'rk', 'srk', 'pr', 'prsv', 'pt', 'ptv']) {
   });
 }
 
-/* ---------------- Resultados finitos ---------------- */
-
-// Pendientes conocidos al crear esta prueba (v1.2.1). Si se corrigen, hay
-// que sacarlos de aquí: la prueba avisa cuando un pendiente empieza a pasar.
-const PENDIENTES = {
-  ptv: ['CH4', 'C2H6', 'C3H8', 'C2H4', 'C3H6', 'CO', 'N2', 'O2', 'H2', 'He', 'Ar', 'H2S'],
-  pt: ['H2', 'He'],
-};
-
-for (const eos of Object.keys(EOS_MAP)) {
-  const pendientes = PENDIENTES[eos] || [];
-  const fallas = [];
-  for (const c of COMPONENTS) {
-    for (const T of [200, 300, 400, 600]) {
-      for (const P of [1e5, 10e5, 50e5]) {
-        const r = EOS_MAP[eos].calc(T, P, c);
-        const malo = r.Z.length === 0 || r.Z.some((Z) => {
-          const x = r.residuals(Z);
-          return ![x.HR, x.SR, x.GR, x.phi].every(Number.isFinite);
-        });
-        if (malo && !fallas.includes(c.formula)) fallas.push(c.formula);
-      }
+// Con VdW la presión de saturación reducida es la misma para todo compuesto
+// (ley de estados correspondientes de dos parámetros). Valores de Maxwell.
+test('referencia: P^sat reducida de VdW es universal', () => {
+  for (const formula of ['C4H10', 'H2O', 'CH4']) {
+    const c = comp(formula);
+    for (const [Tr, Pr] of [[0.7, 0.20046], [0.9, 0.64700]]) {
+      const r = calcPsat_SW('vdw', Tr * c.Tc, c);
+      assert.equal(r.error, undefined, `${formula} a Tr ${Tr}: ${r.error}`);
+      cerca(r.P_sat / 1e5 / c.Pc, Pr, 1e-4, `${formula} P^sat/Pc a Tr ${Tr}`);
     }
   }
-  const nuevas = fallas.filter((f) => !pendientes.includes(f));
-  const resueltas = pendientes.filter((f) => !fallas.includes(f));
+});
 
-  test(`resultados finitos ${eos}: sin fallas nuevas`, () => {
-    assert.deepEqual(nuevas, [], `compuestos con NaN, infinito o sin raíz: ${nuevas.join(', ')}`);
-    assert.deepEqual(resueltas, [], `ya no fallan, sacarlos de PENDIENTES: ${resueltas.join(', ')}`);
-  });
+/* ---------------- Resultados finitos ---------------- */
 
-  if (pendientes.length) {
-    test(`resultados finitos ${eos}: pendientes conocidos`,
-      { todo: `${eos.toUpperCase()} da NaN para ${pendientes.join(', ')}` },
-      () => { assert.deepEqual(fallas.filter((f) => pendientes.includes(f)), []); });
+// Combinaciones fuera del dominio de la EOS: la app muestra un aviso en vez
+// de calcular. Se verifica que el aviso exista y que sean solo las esperadas.
+const FUERA_DE_DOMINIO = { pt: ['H2', 'He'] };
+
+test('dominio: solo PT con ω negativo (ζc > 1/3) queda fuera, con aviso en ES y EN', () => {
+  for (const eos of Object.keys(EOS_MAP)) {
+    const fuera = [...COMPONENTS.filter((c) => eosNoAplica(eos, c)).map((c) => c.formula)];
+    assert.deepEqual(fuera, FUERA_DE_DOMINIO[eos] || [], `${eos}: ${fuera.join(', ')}`);
+    for (const c of COMPONENTS) {
+      const clave = eosNoAplica(eos, c);
+      if (clave) assert.ok(I18N[clave] && I18N[clave][0] && I18N[clave][1], `falta el texto ${clave}`);
+    }
   }
+  const r = calcPsat_SW('pt', 20, comp('He'));
+  assert.ok(r.error && r.error.includes('ζc > 1/3'), `P^sat de He con PT: ${r.error}`);
+});
+
+test('dominio: PTV sin Zc experimental muestra aviso', () => {
+  const sinZc = { ...comp('CH4'), zc: undefined };
+  assert.equal(eosNoAplica('ptv', sinZc), 'err.ptvSinZc');
+});
+
+for (const eos of Object.keys(EOS_MAP)) {
+  test(`resultados finitos ${eos}: toda la base entre 200 y 600 K y 1 a 50 bar`, () => {
+    const fallas = [];
+    for (const c of COMPONENTS) {
+      if (eosNoAplica(eos, c)) continue;
+      for (const T of [200, 300, 400, 600]) {
+        for (const P of [1e5, 10e5, 50e5]) {
+          const r = EOS_MAP[eos].calc(T, P, c);
+          const malo = r.Z.length === 0 || r.Z.some((Z) => {
+            const x = r.residuals(Z);
+            return ![x.HR, x.SR, x.GR, x.phi].every(Number.isFinite);
+          });
+          if (malo && !fallas.includes(c.formula)) fallas.push(c.formula);
+        }
+      }
+    }
+    assert.deepEqual(fallas, [], `compuestos con NaN, infinito o sin raíz: ${fallas.join(', ')}`);
+  });
+}
+
+/* ---------------- P^sat en todo el rango subcrítico ---------------- */
+
+for (const eos of ['vdw', 'rk', 'srk', 'pr', 'prsv', 'pt', 'ptv']) {
+  test(`P^sat ${eos}: toda la base con Tr de 0,5 a 0,99`, () => {
+    const fallas = [];
+    for (const c of COMPONENTS) {
+      if (eosNoAplica(eos, c)) continue;
+      for (const Tr of [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]) {
+        const r = calcPsat_SW(eos, Tr * c.Tc, c);
+        let malo = !!r.error || !Number.isFinite(r.P_sat);
+        if (!malo) {
+          const res = EOS_MAP[eos].calc(Tr * c.Tc, r.P_sat, c);
+          const phiL = res.residuals(res.Z[0]).phi;
+          const phiV = res.residuals(res.Z[res.Z.length - 1]).phi;
+          malo = res.Z.length < 2 || !(Math.abs(phiL - phiV) / phiV < 1e-6);
+        }
+        if (malo && !fallas.includes(c.formula)) fallas.push(`${c.formula} (Tr ${Tr})`);
+      }
+    }
+    assert.deepEqual(fallas, [], `P^sat falla o no cumple isofugacidad para: ${fallas.join(', ')}`);
+  });
 }

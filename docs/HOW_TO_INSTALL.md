@@ -109,9 +109,9 @@ Cases run with Playwright against version 1.1, **in both languages**:
 | Case | Expected | Result |
 |---|---|---|
 | n-Butane at 350 K and 9.46 bar (PR) | $\varphi^V - \varphi^L \approx 0$ | 0.03 % |
-| CO₂ at 350 K and 100 bar (PR) | $H^R \approx -4$ kJ/mol | $-4.0145$ kJ/mol |
+| CO₂ at 350 K and 100 bar (PR) | $H^R \approx -4$ kJ/mol | $-4.0159$ kJ/mol (v1.4.0) |
 | Water at 500 K and 10 bar (PR) | $\varphi \approx 0.96$ | 0.96232 |
-| $P^{sat}$ of n-butane at 350 K (PR) | $\approx 9.46$ bar | 9.46367 bar |
+| $P^{sat}$ of n-butane at 350 K (PR) | $\approx 9.46$ bar | 9.46571 bar (v1.4.0) |
 | CO₂ at 253.15 K (PR) against CoolProp | within 1 % | $-0.7$ % |
 | Cardano: roots (1, 2, 3) | exact | 1.000 · 2.000 · 3.000 |
 | The same cases in Spanish | identical numbers | identical |

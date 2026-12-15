@@ -6,8 +6,10 @@
         Computers & Chemical Engineering 21(12), 1339-1347 (1997).
    ============================================================ */
 
-/* Coeficientes Trebble-Bishnoi (a, b, c, d, da/dT) por EOS.
-   d = 0 para todas las EOS implementadas.                        */
+/* Coeficientes Trebble-Bishnoi (a, b, c, d, da/dT) por EOS, en la
+   forma de la Ec. 4 de SW:  P = RT/(V-b) - a/[V² + (b+c)V - (bc+d²)].
+   VdW necesita c = -b y d = b para que el denominador sea V².
+   d = 0 para las demás EOS implementadas.                        */
 function getTBCoeffs(eosKey, T, comp){
   const Tc = comp.Tc, Pc = comp.Pc * 1e5, w = comp.omega;
   const Tr = T/Tc;
@@ -16,7 +18,7 @@ function getTBCoeffs(eosKey, T, comp){
     case 'vdw': {
       const a = 27/64 * R*R*Tc*Tc / Pc;
       const b = R*Tc/(8*Pc);
-      return {a, b, c:0, d:0, dadT:0, alpha:1};
+      return {a, b, c:-b, d:b, dadT:0, alpha:1};
     }
     case 'rk': {
       const aT = 0.42748 * R*R * Math.pow(Tc, 2.5) / (Pc * Math.sqrt(T));
@@ -60,7 +62,7 @@ function getTBCoeffs(eosKey, T, comp){
       let zc = comp.zc;
       let Wa, Wb, Wc, F;
       if(eosKey === 'pt'){
-        zc = zc || (0.329032 - 0.076799*w + 0.0211947*w*w);
+        zc = (0.329032 - 0.076799*w + 0.0211947*w*w);
         F  = comp.F || (0.452413 + 1.30982*w - 0.295937*w*w);
         const Wb_roots = solveCubic(2 - 3*zc, 3*zc*zc, -zc*zc*zc)
                          .filter(x=>x>0 && x<1);
@@ -68,7 +70,7 @@ function getTBCoeffs(eosKey, T, comp){
         Wc = 1 - 3*zc;
         Wa = 3*zc*zc + 3*(1 - 2*zc)*Wb + Wb*Wb + 1 - 3*zc;
       } else {
-        zc = zc || (0.329032 - 0.076799*w + 0.0211947*w*w);
+        // PTV: Zc experimental (eosNoAplica() bloquea si falta)
         Wa = 0.66121 - 0.76105*zc;
         Wb = 0.02207 + 0.20868*zc;
         Wc = 0.57765 - 1.87080*zc;
@@ -131,14 +133,21 @@ function calcPsat_lowTr(eosKey, p, T, comp){
   if(u <= 1) return {error: t("err.u1")};
 
   const tau0 = 1 + 6*cb + cb*cb + 4*dbsq;
-  if(tau0 <= 0) return {error: t("err.tau0")};
-  const theta0 = Math.sqrt(tau0);
-  const num = 2*u + 1 + cb - theta0;
-  const den = 2*u + 1 + cb + theta0;
-  if(num <= 0 || den <= 0) return {error: t("err.log")};
-  const lambda0 = Math.log(num/den);
+  if(tau0 < -1e-12) return {error: t("err.tau0")};
+  let termA;
+  if(tau0 < 1e-12){
+    // Raíz doble del denominador (VdW): el límite de (ξ/θ)·ln(...) con
+    // θ -> 0 es -2ξ/(2u + 1 + c/b).
+    termA = -2*xi / (2*u + 1 + cb);
+  } else {
+    const theta0 = Math.sqrt(tau0);
+    const num = 2*u + 1 + cb - theta0;
+    const den = 2*u + 1 + cb + theta0;
+    if(num <= 0 || den <= 0) return {error: t("err.log")};
+    termA = (xi/theta0) * Math.log(num/den);
+  }
 
-  const lnFL0 = -1 - Math.log(b * (u-1) / (R*T)) + (xi/theta0) * lambda0;
+  const lnFL0 = -1 - Math.log(b * (u-1) / (R*T)) + termA;
   const fL0 = Math.exp(lnFL0);
 
   const nr = newtonRaphsonPsat(eosKey, comp, T, fL0);
@@ -164,11 +173,11 @@ function calcPsat_lowTr(eosKey, p, T, comp){
 function findSpinodals(p, T){
   const {a, b, c, d} = p;
   const Pv = (V) => {
-    const den = V*V + (b+c)*V - b*c + d*d;
+    const den = V*V + (b+c)*V - (b*c + d*d);
     return R*T/(V-b) - a/den;
   };
   const dPdV = (V) => {
-    const den = V*V + (b+c)*V - b*c + d*d;
+    const den = V*V + (b+c)*V - (b*c + d*d);
     return -R*T/((V-b)*(V-b)) + a*(2*V + (b+c))/(den*den);
   };
   const Vlo0 = b * 1.0001;
@@ -225,6 +234,8 @@ function calcPsat_SW(eosKey, T, comp){
   if(!['vdw','rk','srk','pr','prsv','pt','ptv'].includes(eosKey)){
     return {error: t("err.csvdw")};
   }
+  const noAplica = eosNoAplica(eosKey, comp);
+  if(noAplica) return {error: t(noAplica)};
   if(T >= comp.Tc) return {error: t("err.aboveTc")};
   if(T <= 0) return {error: t("err.Tpos")};
 
