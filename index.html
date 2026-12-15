@@ -112,6 +112,7 @@
   .footer a{color:var(--accent);text-decoration:none}
   .footer a:hover{text-decoration:underline}
   .eos-eq{font-size:11px;color:var(--muted);margin-top:6px;font-style:italic}
+  .eos-eq .katex-display{overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
   .brand{display:flex;align-items:center;gap:10px}
   .brand img{height:38px;width:auto;border-radius:6px;background:#fff;
     padding:3px;flex-shrink:0}
@@ -484,18 +485,63 @@
   <h2 data-i18n="pc.card.vle">Equilibrio líquido-vapor binario</h2>
   <label data-i18n="bin.lbl.model">Modelo</label>
   <select id="bin-model">
-    <option value="pcsaft" selected>PC-SAFT (Gross y Sadowski)</option>
+    <option value="pcsaft" selected data-i18n="bin.opt.pcsaft">PC-SAFT (Gross y Sadowski)</option>
+    <option value="cubica" data-i18n="bin.opt.cubica">EoS cúbica con regla de mezclado</option>
   </select>
-  <div class="info" data-i18n="bin.model.note"></div>
+  <div class="info" id="bin-model-note" data-i18n="bin.model.note"></div>
   <div class="row">
     <div><label data-i18n="pc.lbl.c1">Componente 1</label><select id="pc-c1"></select></div>
     <div><label data-i18n="pc.lbl.c2">Componente 2</label><select id="pc-c2"></select></div>
   </div>
+  <div id="pc-kij-box">
   <div class="row">
     <div><label>k<sub>ij</sub> (a)</label><input type="number" id="pc-kij-a" step="0.0001"></div>
     <div><label data-i18n="pc.lbl.kijb">Pendiente b [1/K]</label><input type="number" id="pc-kij-b" step="0.00001"></div>
   </div>
   <div class="info" id="pc-kij-info"></div>
+  </div>
+  <div id="bin-cub" style="display:none">
+    <div class="row">
+      <div><label data-i18n="bin.lbl.eos">Ecuación de estado</label>
+        <select id="bin-eos">
+          <option value="pr" selected>Peng-Robinson</option>
+          <option value="srk">Soave-Redlich-Kwong</option>
+          <option value="prsv">PRSV (κ1 = 0)</option>
+        </select></div>
+      <div><label data-i18n="bin.lbl.regla">Regla de mezclado</label>
+        <select id="bin-regla">
+          <option value="vdw" selected data-i18n="bin.regla.vdw">van der Waals (kij, lij)</option>
+          <option value="hv">Huron-Vidal (HV)</option>
+          <option value="mhv1">MHV1</option>
+          <option value="mhv2">MHV2</option>
+          <option value="ws">Wong-Sandler (WS)</option>
+        </select></div>
+    </div>
+    <div class="eos-eq" id="bin-regla-eq"></div>
+    <div class="row">
+      <div id="bin-kij-box"><label>k<sub>ij</sub></label><input type="number" id="bin-kij" step="0.001" value="0"></div>
+      <div id="bin-lij-box"><label>l<sub>ij</sub></label><input type="number" id="bin-lij" step="0.001" value="0"></div>
+    </div>
+    <div id="bin-ge-box" style="display:none">
+      <label data-i18n="bin.lbl.ge">Modelo de G<sup>E</sup></label>
+      <select id="bin-ge">
+        <option value="margules1">Margules (1 parámetro)</option>
+        <option value="margules2">Margules (2 parámetros)</option>
+        <option value="vanlaar">Van Laar</option>
+        <option value="wilson">Wilson</option>
+        <option value="nrtl">NRTL</option>
+        <option value="uniquac">UNIQUAC</option>
+        <option value="unifac">UNIFAC</option>
+        <option value="unifacdo" selected>UNIFAC (Dortmund)</option>
+      </select>
+      <div class="info" id="bin-ge-info"></div>
+      <div class="row">
+        <div id="bin-gbox1"><label id="bin-gl1">A12</label><input type="number" id="bin-gp1" step="any" value="0"></div>
+        <div id="bin-gbox2"><label id="bin-gl2">A21</label><input type="number" id="bin-gp2" step="any" value="0"></div>
+      </div>
+      <div id="bin-gbox-alfa"><label>α (NRTL)</label><input type="number" id="bin-alfa" step="0.01" value="0.3"></div>
+    </div>
+  </div>
   <div class="tabs" style="margin-top:10px">
     <button class="pc-mode-btn tab-like active" data-pcmode="txy" data-i18n="pc.mode.txy">Isobárico (T-x-y)</button>
     <button class="pc-mode-btn tab-like" data-pcmode="pxy" data-i18n="pc.mode.pxy">Isotérmico (P-x-y)</button>
@@ -524,7 +570,31 @@
     <div id="pc-chart-box"></div>
     <div id="pc-xy-box"></div>
     <div class="pc-scroll"><table class="roots-table" id="pc-vle-table"></table></div>
-    <div class="info" data-i18n="pc.vle.note"></div>
+    <div class="info" id="bin-vle-note" data-i18n="pc.vle.note"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 data-i18n="bin.fit.card">Ajustar parámetros binarios</h2>
+  <div class="info" style="margin-top:0" data-i18n="bin.fit.blurb"></div>
+  <div class="row">
+    <div><label data-i18n="fit.tunit">Unidad de temperatura</label>
+      <select id="bin-fit-T-unit"><option value="K" selected>K</option><option value="C">&deg;C</option></select></div>
+    <div><label data-i18n="fit.punit">Unidad de presión de los datos</label>
+      <select id="bin-fit-P-unit"><option value="bar">bar</option><option value="kPa" selected>kPa</option><option value="MPa">MPa</option><option value="atm">atm</option><option value="Pa">Pa</option><option value="psi">psi</option></select></div>
+  </div>
+  <label data-i18n="g.fit.data">Datos: T, P, x<sub>1</sub> y y<sub>1</sub> (opcional), una fila por punto</label>
+  <textarea id="bin-fit-data" rows="8" class="pc-data" placeholder="351.4  101.325  0.894  0.894"></textarea>
+  <label class="pc-file"><span data-i18n="fit.csv">Cargar CSV</span> <input type="file" accept=".csv,.txt,.tsv" data-target="bin-fit-data"></label>
+  <label class="chk" id="bin-fit-lij-box"><input type="checkbox" id="bin-fit-lij"> <span data-i18n="bin.fit.lij">Ajustar también l<sub>ij</sub></span></label>
+  <label class="chk" id="bin-fit-b-box"><input type="checkbox" id="bin-fit-b"> <span data-i18n="bin.fit.b">Ajustar también la pendiente b de k<sub>ij</sub></span></label>
+  <button class="primary" id="bin-fit-run" data-i18n="fit.run">Ajustar</button>
+  <div class="err" id="bin-fit-err"></div>
+  <div class="results" id="bin-fit-results" style="margin-top:14px">
+    <table class="props" id="bin-fit-table"></table>
+    <div id="bin-fit-chart"></div>
+    <div class="pc-scroll"><table class="roots-table" id="bin-fit-points"></table></div>
+    <div class="info" data-i18n="g.fit.used"></div>
   </div>
 </div>
 
@@ -619,7 +689,7 @@
 
 <div class="footer">
   Separation Thermodynamics and Extraction Processes (STEP)<br>
-  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.10.0
+  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.11.0
 </div>
 
 </main>
@@ -632,8 +702,10 @@
 <script src="eos-unifac-datos.js"></script>
 <script src="eos-antoine-datos.js"></script>
 <script src="eos-actividad.js"></script>
+<script src="eos-mezclas.js"></script>
 <script src="eos-ui.js"></script>
 <script src="eos-pcsaft-ui.js"></script>
 <script src="eos-actividad-ui.js"></script>
+<script src="eos-mezclas-ui.js"></script>
 </body>
 </html>

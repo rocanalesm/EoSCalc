@@ -15,10 +15,19 @@
   function etiquetaPC(c) { return nombrePC(c) + " (" + formulaPC(c) + ")"; }
   function fmtNum(x, dec) { return fmt(x, dec); }
 
+  function cubica() { return $("bin-model").value === "cubica"; }
   function llenarSelect(sel, def) {
     var prev = sel.value || def;
     sel.innerHTML = "";
-    PCSAFT.ORDEN.forEach(function (k) {
+    // en Binario (EoS) con cúbicas, la lista es la base de la pestaña de EoS cúbicas
+    if ((sel.id === "pc-c1" || sel.id === "pc-c2") && cubica()) {
+      COMPONENTS.forEach(function (c) {
+        var o = document.createElement("option");
+        o.value = c.name;
+        o.textContent = nombreComp(c) + " (" + c.formula + ")";
+        sel.appendChild(o);
+      });
+    } else PCSAFT.ORDEN.forEach(function (k) {
       var o = document.createElement("option");
       o.value = k;
       o.textContent = etiquetaPC(PCSAFT.LIB[k]);
@@ -138,6 +147,7 @@
 
   /* ---------------- binario ---------------- */
   function actualizarKij() {
+    if (cubica()) { if (window.mezclasActualizar) window.mezclasActualizar(); return; }
     var k1 = $("pc-c1").value, k2 = $("pc-c2").value, par = PCSAFT.kijPar(k1, k2);
     $("pc-kij-a").value = par.a;
     $("pc-kij-b").value = par.b;
@@ -163,6 +173,24 @@
       try {
         var k1 = $("pc-c1").value, k2 = $("pc-c2").value;
         if (k1 === k2) throw new Error(t("err.pc.same"));
+        if (cubica()) {
+          var sis = window.mezclasSistema(), rc;
+          if (ESTADO.modo === "txy") {
+            var Pc = toPa(parseFloat($("pc-vP").value), $("pc-vP-unit").value);
+            if (!(Pc > 0)) throw new Error(t("err.Ppos"));
+            rc = MEZCLAS.txy(sis, Pc, 40);
+          } else {
+            var Tc = toK(parseFloat($("pc-vT").value), $("pc-vT-unit").value);
+            if (!(Tc > 0)) throw new Error(t("err.Tpos"));
+            rc = MEZCLAS.pxy(sis, Tc, 40);
+          }
+          if (rc.error) throw new Error(t(rc.error));
+          rc.sis = sis; rc.modo = ESTADO.modo;
+          ESTADO.vle = rc;
+          renderVLE(rc);
+          btn.disabled = false;
+          return;
+        }
         var a = parseFloat($("pc-kij-a").value), b = parseFloat($("pc-kij-b").value || "0");
         if (!isFinite(a) || !isFinite(b)) throw new Error(t("err.pc.kij"));
         var kij = { a: a, b: b };
@@ -180,7 +208,7 @@
         ESTADO.vle = r;
         renderVLE(r);
       } catch (e) {
-        $("pc-err-vle").innerHTML = "⚠ " + e.message;
+        $("pc-err-vle").innerHTML = "⚠ " + t(e.message);
       }
       btn.disabled = false;
     }, 20);
@@ -224,12 +252,18 @@
   }
 
   function renderVLE(r) {
-    var txy = ESTADO.modo === "txy";
+    var txy = (r.modo || ESTADO.modo) === "txy";
     var vs = txy ? r.T : r.P.map(function (p) { return p / 1e5; });
-    var c1 = nombrePC(r.comps[0]), c2 = nombrePC(r.comps[1]);
     var cond = txy ? "P = " + fmtNum(r.P / 1e5, 5) + " bar" : "T = " + fmtNum(r.T, 2) + " K";
-    var html = "<div><b>" + c1 + " (1) + " + c2 + " (2)</b> · " + cond +
-      " · k<sub>ij</sub> = " + r.par.a + (r.par.b ? " + " + r.par.b + "·(T − " + (LANG === "en" ? "351.15" : "351,15") + " K)" : "") + "</div>";
+    var html;
+    if (r.sis) {
+      html = "<div><b>" + nombreComp({ name: r.sis.k1 }) + " (1) + " + nombreComp({ name: r.sis.k2 }) + " (2)</b> · " + cond +
+        " · " + window.mezclasDescripcion(r.sis) + "</div>";
+    } else {
+      var c1 = nombrePC(r.comps[0]), c2 = nombrePC(r.comps[1]);
+      html = "<div><b>" + c1 + " (1) + " + c2 + " (2)</b> · " + cond +
+        " · PC-SAFT · k<sub>ij</sub> = " + r.par.a + (r.par.b ? " + " + r.par.b + "·(T − " + (LANG === "en" ? "351.15" : "351,15") + " K)" : "") + "</div>";
+    }
     if (r.az) {
       html += '<div class="info">' + t("pc.vle.az") + fmtNum(r.az.x, 4) + " · " +
         (txy ? "T ≈ " + fmtNum(r.az.v, 2) + " K" : "P ≈ " + fmtNum(r.az.v / 1e5, 5) + " bar") + "</div>";
@@ -469,6 +503,14 @@
     $("eq-panel-pc").innerHTML = html;
   }
 
+  window.binarioRellenar = function () {
+    llenarSelect($("pc-c1"), "Etanol");
+    llenarSelect($("pc-c2"), "Agua");
+    actualizarKij();
+  };
+  window.binarioSvg = svgCurvas;
+  window.binarioLimpiar = function () { $("pc-results-vle").classList.remove("show"); ESTADO.vle = null; };
+
   /* Redibuja lo que esté en pantalla al cambiar de idioma */
   window.pcsaftRedibujar = function () {
     llenarSelect($("pc-comp"), "Etanol");
@@ -476,8 +518,11 @@
     llenarSelect($("pc-c2"), "Agua");
     infoComp();
     listarUsuario();
-    var k1 = $("pc-c1").value, k2 = $("pc-c2").value, par = PCSAFT.kijPar(k1, k2);
-    $("pc-kij-info").innerHTML = k1 === k2 ? t("err.pc.same") : (par.ajustado ? t("pc.kij.fit") : t("pc.kij.none"));
+    if (cubica()) { if (window.mezclasActualizar) window.mezclasActualizar(); }
+    else {
+      var k1 = $("pc-c1").value, k2 = $("pc-c2").value, par = PCSAFT.kijPar(k1, k2);
+      $("pc-kij-info").innerHTML = k1 === k2 ? t("err.pc.same") : (par.ajustado ? t("pc.kij.fit") : t("pc.kij.none"));
+    }
     if ($("pc-results").classList.contains("show")) {
       if (ESTADO.puro) renderPuro(PCSAFT.puro(ESTADO.puro.key, ESTADO.puro.T, ESTADO.puro.P));
       else if (ESTADO.sat) renderSat(PCSAFT.psat(ESTADO.sat.key, ESTADO.sat.T));
