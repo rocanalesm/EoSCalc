@@ -1,4 +1,4 @@
-# EoSCalc v1.9.0
+# EoSCalc v1.10.0
 
 *English version: [README.en.md](README.en.md)*
 
@@ -10,7 +10,8 @@ con los mismos compuestos de la base (salvo H2 y He), y permite agregar otros. L
 T-x-y y P-x-y con modelos de coeficiente de actividad (Margules de 1 y 2
 parametros, Van Laar, Wilson, NRTL, UNIQUAC, UNIFAC y UNIFAC Dortmund, con
 parametros publicados por DDBST) y ajusta los parametros binarios a datos de
-equilibrio. Todo el calculo corre en el navegador: no hay servidor
+equilibrio, con P^sat de Antoine (parametros del NIST Chemistry WebBook) o de
+PC-SAFT. Todo el calculo corre en el navegador: no hay servidor
 detras y funciona sin conexion.
 
 Separation Thermodynamics and Extraction Processes (STEP),
@@ -55,7 +56,7 @@ visita.
 ## Para actualizar la app
 
 Reemplazar los archivos en el repositorio y **subir el numero de version
-del cache en `sw.js`** (la constante `CACHE`, hoy `eos-calc-v1.9.0`). Sin
+del cache en `sw.js`** (la constante `CACHE`, hoy `eos-calc-v1.10.0`). Sin
 ese cambio, a quien ya la tenga instalada le sigue apareciendo la version
 vieja. La convencion es que el cache lleve el mismo numero que la app.
 
@@ -86,7 +87,7 @@ licencia derechos de autor, no marcas.
 colaboradores, licencia MIT); su texto esta en `katex/LICENSE` y debe
 conservarse al redistribuir.
 
-**Cita sugerida:** R. I. Canales M., *EoSCalc* v1.9.0, Separation
+**Cita sugerida:** R. I. Canales M., *EoSCalc* v1.10.0, Separation
 Thermodynamics and Extraction Processes (STEP), Pontificia Universidad
 Catolica de Chile, 2026.
 

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.EOSCALC_DIR ? path.resolve(process.env.EOSCALC_DIR) : RAIZ;
 const ctx = vm.createContext({ console, Math, Object });
-for (const f of ['eos-i18n.js', 'eos-pcsaft.js', 'eos-unifac-datos.js', 'eos-actividad.js']) {
+for (const f of ['eos-i18n.js', 'eos-pcsaft.js', 'eos-unifac-datos.js', 'eos-antoine-datos.js', 'eos-actividad.js']) {
   vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
 }
 const A = vm.runInContext('ACTIVIDAD', ctx);
@@ -87,4 +87,47 @@ test('Las claves de texto de la pestaña γ existen en los dos idiomas', () => {
   for (const k of claves) {
     assert.ok(Array.isArray(I18N[k]) && I18N[k].length === 2 && I18N[k][0] && I18N[k][1], k);
   }
+});
+
+test('Antoine (NIST) reproduce la P^sat del agua de IAPWS-95 dentro de 0,5 %', () => {
+  // IAPWS-95: T [K], P [Pa]
+  for (const [T, P] of [[280, 991.82], [300, 3536.8], [330, 17209], [350, 41682], [373.124, 101325], [400, 245770], [450, 932030]]) {
+    const r = A.psatAntoine('Agua', T);
+    assert.ok(Math.abs(r / P - 1) < 0.005, `${T} K: ${r} frente a ${P}`);
+  }
+});
+
+test('Antoine (NIST) da 1 atm en el punto de ebullición normal', () => {
+  for (const [k, Tb] of [['Etanol', 351.44], ['Metanol', 337.69], ['Benceno', 353.24], ['Tolueno', 383.75], ['n-Hexano', 341.88], ['Acetona', 329.22], ['1-Butanol', 390.88]]) {
+    const r = A.psatAntoine(k, Tb);
+    assert.ok(Math.abs(r / 101325 - 1) < 0.01, `${k}: ${r}`);
+  }
+});
+
+test('P^sat de Antoine es continua aunque haya varias filas', () => {
+  for (const k of ['Agua', 'Benceno', 'Tolueno', 'Etanol', 'Ciclohexano']) {
+    const a = A.antoineInfo(k);
+    for (let T = a.Tmin * 0.9; T < a.Tmax * 1.05; T += 0.05) {
+      const d = Math.abs(Math.log(A.psatAntoine(k, T + 0.05) / A.psatAntoine(k, T)));
+      assert.ok(d < 0.01, `${k} salta en ${T} K`);
+    }
+  }
+});
+
+test('Sin datos de Antoine se usa PC-SAFT, y se puede elegir PC-SAFT para todos', () => {
+  assert.equal(A.fuente('Etanol'), 'antoine');
+  assert.equal(A.fuente('Etanol', 'pcsaft'), 'pcsaft');
+  assert.equal(A.fuente('Monóxido de carbono'), 'pcsaft');
+  assert.equal(A.fuente('R-134a'), 'pcsaft');
+  assert.equal(A.antoineInfo('R-134a'), null);
+});
+
+test('El diagrama avisa cuando Antoine se extrapola', () => {
+  const sis = { k1: 'Etanol', k2: 'Agua', modelo: 'unifacdo' };
+  const a = A.txy(sis, 101325, 20);
+  assert.equal(a.ext.length, 0);
+  const b = A.pxy(sis, 600, 20);
+  assert.ok(b.error || b.ext.some((e) => e.k === 'Agua'), 'agua extrapolada a 600 K');
+  const c = A.txy({ ...sis, psat: 'pcsaft' }, 101325, 20);
+  assert.equal(c.ext.length, 0);
 });

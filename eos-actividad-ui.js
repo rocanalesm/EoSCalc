@@ -35,7 +35,7 @@
     var p = [];
     if (M.n >= 1) p.push(parseFloat($("g-p1").value));
     if (M.n >= 2) p.push(parseFloat($("g-p2").value));
-    return { k1: $("g-c1").value, k2: $("g-c2").value, modelo: m, p: p, alfa: parseFloat($("g-alfa").value) };
+    return { k1: $("g-c1").value, k2: $("g-c2").value, modelo: m, p: p, alfa: parseFloat($("g-alfa").value), psat: $("g-psat").value };
   }
 
   function actualizarModelo() {
@@ -58,6 +58,25 @@
       catch (e) { info = ""; }
     }
     $("g-model-info").innerHTML = info;
+    infoPsat();
+  }
+
+  /* De dónde sale P^sat de cada compuesto */
+  function infoPsat() {
+    var ped = $("g-psat").value;
+    $("g-psat-info").innerHTML = [$("g-c1").value, $("g-c2").value].map(function (k) {
+      if (ACTIVIDAD.fuente(k, ped) === "antoine") {
+        var a = ACTIVIDAD.antoineInfo(k);
+        return nombre(k) + ": Antoine, " + a.filas.length + " " + t("g.psat.filas") + ", " + fmt(a.Tmin, 1) + "–" + fmt(a.Tmax, 1) + " K (CAS " + a.cas + ")";
+      }
+      return nombre(k) + ": PC-SAFT" + (ped === "antoine" ? " (" + t("g.psat.sin") + ")" : "");
+    }).join("<br>");
+  }
+  function avisoExt(ext) {
+    if (!ext || !ext.length) return "";
+    return '<div class="info" style="color:var(--warn)">' + t("g.psat.ext") + " " + ext.map(function (e) {
+      return nombre(e.k) + " (" + fmt(e.Tmin, 1) + "–" + fmt(e.Tmax, 1) + " K)";
+    }).join(", ") + "</div>";
   }
 
   function modo(m) {
@@ -133,6 +152,7 @@
       (txy ? "P = " + fmt(r.P / 1e5, 5) + " bar" : "T = " + fmt(r.T, 2) + " K") + "</div>";
     html += '<div class="info">' + (r.az ? t("pc.vle.az") + fmt(r.az.x, 4) + " · " + (txy ? "T ≈ " + fmt(r.az.v, 2) + " K" : "P ≈ " + fmt(r.az.v / 1e5, 5) + " bar") : t("pc.vle.noaz")) + "</div>";
     if (!r.completo) html += '<div class="info" style="color:var(--warn)">' + t("pc.vle.partial") + "</div>";
+    html += avisoExt(r.ext);
     $("g-summary").innerHTML = html;
     $("g-chart").innerHTML = svg(r.x, r.y, vs, etV, r.az, false) +
       '<div class="pc-legend"><span style="background:var(--navy)"></span>' + t("pc.vle.liq") + '<span style="background:var(--teal)"></span>' + t("pc.vle.vap") + "</div>";
@@ -177,7 +197,9 @@
     if (f.s.modelo === "nrtl") rows.push(["α (" + t("fit.fixed") + ")", String(f.s.alfa)]);
     rows.push(["%AAD P", fmt(r.aadP, 3) + " %"]);
     rows.push(["AAD y<sub>1</sub>", r.aadY === null ? "—" : r.aadY.toFixed(4)]);
-    $("g-fit-table").innerHTML = rows.map(function (q) { return "<tr><td>" + q[0] + "</td><td>" + q[1] + "</td></tr>"; }).join("");
+    rows.push(["P<sup>sat</sup>", f.s.psat === "pcsaft" ? "PC-SAFT" : "Antoine (NIST)"]);
+    $("g-fit-table").innerHTML = rows.map(function (q) { return "<tr><td>" + q[0] + "</td><td>" + q[1] + "</td></tr>"; }).join("") ;
+    $("g-fit-ext").innerHTML = avisoExt(r.ext);
     // gráfico si los datos son isotérmicos o isobáricos
     var Ts = f.filas.map(function (d) { return d.T; }), Ps = f.filas.map(function (d) { return d.P; });
     var rango = function (v) { return (Math.max.apply(null, v) - Math.min.apply(null, v)) / Math.max.apply(null, v); };
@@ -216,7 +238,7 @@
   };
 
   document.querySelectorAll(".g-mode-btn").forEach(function (b) { b.addEventListener("click", function () { modo(b.dataset.gmode); }); });
-  ["g-model", "g-c1", "g-c2"].forEach(function (id) { $(id).addEventListener("change", actualizarModelo); });
+  ["g-model", "g-c1", "g-c2", "g-psat"].forEach(function (id) { $(id).addEventListener("change", actualizarModelo); });
   $("g-calc").addEventListener("click", calcular);
   $("g-fit-run").addEventListener("click", ajustar);
 

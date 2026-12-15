@@ -552,6 +552,12 @@
   </select>
   <div class="eos-eq" id="g-eq"></div>
   <div class="info" id="g-model-info"></div>
+  <label data-i18n="g.psat.lbl">Presión de vapor</label>
+  <select id="g-psat">
+    <option value="antoine" selected data-i18n="g.psat.antoine">Antoine (NIST WebBook)</option>
+    <option value="pcsaft" data-i18n="g.psat.pcsaft">PC-SAFT</option>
+  </select>
+  <div class="info" id="g-psat-info"></div>
   <div class="row" id="g-pars">
     <div id="g-box1"><label id="g-l1">A12</label><input type="number" id="g-p1" step="any" value="0"></div>
     <div id="g-box2"><label id="g-l2">A21</label><input type="number" id="g-p2" step="any" value="0"></div>
@@ -602,6 +608,7 @@
   <div class="err" id="g-fit-err"></div>
   <div class="results" id="g-fit-results" style="margin-top:14px">
     <table class="props" id="g-fit-table"></table>
+    <div id="g-fit-ext"></div>
     <div id="g-fit-chart"></div>
     <div class="pc-scroll"><table class="roots-table" id="g-fit-points"></table></div>
     <div class="info" data-i18n="g.fit.used"></div>
@@ -612,7 +619,7 @@
 
 <div class="footer">
   Separation Thermodynamics and Extraction Processes (STEP)<br>
-  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.9.0
+  <a href="http://step.ing.puc.cl" target="_blank" rel="noopener">step.ing.puc.cl</a> &middot; v1.10.0
 </div>
 
 </main>
@@ -623,6 +630,7 @@
 <script src="eos-psat.js"></script>
 <script src="eos-pcsaft.js"></script>
 <script src="eos-unifac-datos.js"></script>
+<script src="eos-antoine-datos.js"></script>
 <script src="eos-actividad.js"></script>
 <script src="eos-ui.js"></script>
 <script src="eos-pcsaft-ui.js"></script>
