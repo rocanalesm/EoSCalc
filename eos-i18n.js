@@ -227,8 +227,28 @@ var I18N = {
   "vista.cubicas":       ["EoS cúbicas", "Cubic EoS"],
   "vista.binario":       ["Binario (EoS)", "Binary (EoS)"],
   "bin.lbl.model":       ["Modelo", "Model"],
-  "bin.model.note":      ["Por ahora solo PC-SAFT; aquí se agregarán las cúbicas con reglas de mezclado. Los compuestos son los de la pestaña PC-SAFT, incluidos los que agregues.",
-                          "PC-SAFT only for now; cubic EoS with mixing rules will be added here. The components are those of the PC-SAFT tab, including the ones you add."],
+  "bin.model.note":      ["Los compuestos son los de la pestaña PC-SAFT, incluidos los que agregues.",
+                          "The components are those of the PC-SAFT tab, including the ones you add."],
+  "bin.model.note.cub":  ["Los compuestos y sus T<sub>c</sub>, P<sub>c</sub> y ω son los de la pestaña EoS cúbicas (Poling, Prausnitz y O'Connell).",
+                          "The components and their T<sub>c</sub>, P<sub>c</sub> and ω are those of the Cubic EoS tab (Poling, Prausnitz and O'Connell)."],
+  "bin.opt.pcsaft":      ["PC-SAFT (Gross y Sadowski)", "PC-SAFT (Gross and Sadowski)"],
+  "bin.opt.cubica":      ["EoS cúbica con regla de mezclado", "Cubic EoS with a mixing rule"],
+  "bin.lbl.eos":         ["Ecuación de estado", "Equation of state"],
+  "bin.lbl.regla":       ["Regla de mezclado", "Mixing rule"],
+  "bin.regla.vdw":       ["van der Waals (kij, lij)", "van der Waals (kij, lij)"],
+  "bin.lbl.ge":          ["Modelo de G<sup>E</sup>", "G<sup>E</sup> model"],
+  "bin.ge.src":          ["Los modelos y sus parámetros son los de la pestaña Binario (γ).", "The models and their parameters are those of the Binary (γ) tab."],
+  "bin.vle.note.cub":    ["Cálculo de punto de burbuja con φ de la cúbica en ambas fases (enfoque φ-φ). No se verifica la separación líquido-líquido, y cerca del punto crítico de la mezcla la curva puede quedar incompleta.",
+                          "Bubble-point calculation with the cubic's φ in both phases (φ-φ approach). Liquid-liquid splitting is not checked, and near the mixture critical point the curve may be incomplete."],
+  "bin.fit.card":        ["Ajustar parámetros binarios", "Fit binary parameters"],
+  "bin.fit.blurb":       ["Usa el par y el modelo elegidos arriba. Con PC-SAFT ajusta k<sub>ij</sub>; con cúbicas, k<sub>ij</sub> (y l<sub>ij</sub>) en vdW, los parámetros de G<sup>E</sup> en HV, MHV1 y MHV2, y ambos en WS. Minimiza el error relativo en P y el absoluto en y<sub>1</sub> de la burbuja en cada T y x<sub>1</sub>; los valores de arriba distintos de cero se usan como partida.",
+                          "Uses the pair and model chosen above. With PC-SAFT it fits k<sub>ij</sub>; with cubics, k<sub>ij</sub> (and l<sub>ij</sub>) for vdW, the G<sup>E</sup> parameters for HV, MHV1 and MHV2, and both for WS. It minimizes the relative error in P and the absolute error in y<sub>1</sub> of the bubble point at each T and x<sub>1</sub>; nonzero values above are used as the starting point."],
+  "bin.fit.lij":         ["Ajustar también l<sub>ij</sub>", "Also fit l<sub>ij</sub>"],
+  "bin.fit.b":           ["Ajustar también la pendiente b de k<sub>ij</sub>", "Also fit the k<sub>ij</sub> slope b"],
+  "err.mez.comp":        ["Compuesto sin T<sub>c</sub>, P<sub>c</sub> y ω en la base.", "Component without T<sub>c</sub>, P<sub>c</sub> and ω in the database."],
+  "err.mez.eos":         ["Ecuación de estado no disponible.", "Equation of state not available."],
+  "err.mez.regla":       ["Regla de mezclado no disponible.", "Mixing rule not available."],
+  "err.mez.mhv2":        ["MHV2 no tiene solución para α con estos parámetros.", "MHV2 has no solution for α with these parameters."],
   "pc.card.model":       ["PC-SAFT (Gross y Sadowski)", "PC-SAFT (Gross and Sadowski)"],
   "pc.card.pure":        ["Compuesto puro", "Pure component"],
   "pc.card.vle":         ["Equilibrio líquido-vapor binario", "Binary vapor-liquid equilibrium"],
@@ -400,6 +420,7 @@ function setLang(nuevo) {
   }
   if (typeof pcsaftRedibujar === "function") pcsaftRedibujar();
   if (typeof actividadRedibujar === "function") actividadRedibujar();
+  if (typeof mezclasRedibujar === "function") mezclasRedibujar();
   var panelSat = document.getElementById("eq-panel-sat");
   if (panelSat && panelSat.classList.contains("open") && typeof renderSatPanel === "function") {
     renderSatPanel();

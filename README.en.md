@@ -1,4 +1,4 @@
-# EoSCalc v1.10.0
+# EoSCalc v1.11.0
 
 *Version en espanol: [README.md](README.md)*
 
@@ -6,7 +6,10 @@ A calculator for cubic equations of state and residual properties
 (VdW, RK, SRK, PR, PRSV, PT, PTV, CS-vdW), plus saturation pressure by
 isofugacity. The **PC-SAFT** tab (Gross and Sadowski, with 2B association)
 computes pure-component properties and binary T-x-y and P-x-y diagrams with
-the same compounds as the database (except H2 and He), and lets you add others. The **Binary (γ)** tab computes T-x-y and P-x-y
+the same compounds as the database (except H2 and He), and lets you add others. The **Binary (EoS)** tab computes T-x-y and P-x-y diagrams with PC-SAFT or
+with cubics (PR, SRK, PRSV) and mixing rules (van der Waals with kij and lij,
+Huron-Vidal, MHV1, MHV2 and Wong-Sandler), and fits the binary parameters to
+equilibrium data. The **Binary (γ)** tab computes T-x-y and P-x-y
 diagrams with activity-coefficient models (one- and two-parameter Margules,
 Van Laar, Wilson, NRTL, UNIQUAC, UNIFAC and Dortmund UNIFAC, with parameters
 published by DDBST) and fits the binary parameters to equilibrium data, with P^sat from Antoine (NIST Chemistry WebBook parameters)
@@ -54,7 +57,7 @@ It becomes one more icon and works offline after the first visit.
 ## Updating the app
 
 Replace the files in the repository and **bump the cache version in
-`sw.js`** (the `CACHE` constant, currently `eos-calc-v1.10.0`). Without that
+`sw.js`** (the `CACHE` constant, currently `eos-calc-v1.11.0`). Without that
 change, anyone who already installed it keeps seeing the old version. The
 convention is that the cache carries the same number as the app.
 
@@ -85,7 +88,7 @@ permissions, not trademark ones.
 contributors, MIT license); its text is in `katex/LICENSE` and must be kept
 in any redistribution.
 
-**Suggested citation:** R. I. Canales M., *EoSCalc* v1.10.0, Separation
+**Suggested citation:** R. I. Canales M., *EoSCalc* v1.11.0, Separation
 Thermodynamics and Extraction Processes (STEP), Pontificia Universidad
 Catolica de Chile, 2026.
 

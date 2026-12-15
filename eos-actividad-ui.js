@@ -225,6 +225,8 @@
     $("g-fit-results").classList.add("show");
   }
 
+  window.actividadSvg = svg;
+
   /* -------- integración con el resto -------- */
   window.actividadRefrescar = function () {
     llenar($("g-c1"), "Etanol"); llenar($("g-c2"), "Agua");
