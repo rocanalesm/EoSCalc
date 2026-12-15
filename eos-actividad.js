@@ -223,20 +223,57 @@ var ACTIVIDAD = (function () {
     throw new Error("err.act.model");
   }
 
-  /* P^sat [Pa] desde PC-SAFT, con caché */
+  /* P^sat [Pa] por Antoine con los parámetros del NIST WebBook
+     (eos-antoine-datos.js). Cuando un compuesto tiene varias filas, se
+     promedia ln P con pesos que favorecen las filas más angostas que
+     contienen T y que bajan suavemente a cero en sus bordes, para que
+     P^sat(T) sea continua. Fuera de todas las filas se extrapola con la
+     más cercana. */
+  function antoineInfo(key) {
+    var d = typeof ANTOINE_NIST !== "undefined" && ANTOINE_NIST[key];
+    if (!d) return null;
+    var lo = Infinity, hi = -Infinity;
+    d.r.forEach(function (r) { lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); });
+    return { cas: d.cas, filas: d.r, Tmin: lo, Tmax: hi };
+  }
+  function psatAntoine(key, T) {
+    var d = ANTOINE_NIST[key], sw = 0, s = 0;
+    for (var i = 0; i < d.r.length; i++) {
+      var r = d.r[i], an = r[1] - r[0], dd = Math.min(T - r[0], r[1] - T), w;
+      if (dd > 0) { var u = Math.min(dd / 5, 1); w = 1e-4 + u * u * (3 - 2 * u); }
+      else w = 1e-4 * Math.exp(dd / 2);
+      w /= an * an;
+      if (!(T + r[4] > 0)) continue;
+      sw += w; s += w * (r[2] - r[3] / (T + r[4]));
+    }
+    return sw > 0 ? 1e5 * Math.pow(10, s / sw) : NaN;
+  }
+  /* Fuente de P^sat que se usa para un compuesto: "antoine" si se pidió
+     y hay datos; si no, "pcsaft". */
+  function fuente(key, pedida) { return pedida !== "pcsaft" && antoineInfo(key) ? "antoine" : "pcsaft"; }
   var CACHE_P = {};
-  function psat(key, T) {
-    var id = key + "@" + T;
+  function psat(key, T, pedida) {
+    var f = fuente(key, pedida), id = f + key + "@" + T;
     if (CACHE_P[id] !== undefined) return CACHE_P[id];
-    var P = PCSAFT.psatC(PCSAFT.LIB[key], T);
+    var P = f === "antoine" ? psatAntoine(key, T) : PCSAFT.psatC(PCSAFT.LIB[key], T);
     if (Object.keys(CACHE_P).length > 20000) CACHE_P = {};
     CACHE_P[id] = P;
     return P;
   }
+  /* Compuestos del sistema cuya P^sat Antoine se extrapoló en [Tlo, Thi] */
+  function extrapolados(sis, Tlo, Thi) {
+    var out = [];
+    [sis.k1, sis.k2].forEach(function (k) {
+      if (fuente(k, sis.psat) !== "antoine") return;
+      var a = antoineInfo(k);
+      if (Tlo < a.Tmin - 2 || Thi > a.Tmax + 2) out.push({ k: k, Tmin: a.Tmin, Tmax: a.Tmax });
+    });
+    return out;
+  }
   function limpiarCache() { CACHE_P = {}; CACHE_V = {}; }
 
   function burbujaP(sis, x1, T) {
-    var g = lnGamma(sis, x1, T), P1 = psat(sis.k1, T), P2 = psat(sis.k2, T);
+    var g = lnGamma(sis, x1, T), P1 = psat(sis.k1, T, sis.psat), P2 = psat(sis.k2, T, sis.psat);
     if (!isFinite(P1) || !isFinite(P2)) return null;
     var a = x1 * Math.exp(g[0]) * P1, b = (1 - x1) * Math.exp(g[1]) * P2, P = a + b;
     return { P: P, y1: a / P, g: [Math.exp(g[0]), Math.exp(g[1])] };
@@ -298,6 +335,7 @@ var ACTIVIDAD = (function () {
     });
     if (out.x.length < 3) return { error: "err.act.psat" };
     out.az = azeotropo(out.x, out.y, out.P); out.T = T; out.completo = out.x.length === n + 1;
+    out.ext = extrapolados(sis, T, T);
     return out;
   }
 
@@ -313,6 +351,7 @@ var ACTIVIDAD = (function () {
     }
     if (out.x.length < 3) return { error: "err.act.psat" };
     out.az = azeotropo(out.x, out.y, out.T); out.P = P; out.completo = out.x.length === n + 1;
+    out.ext = extrapolados(sis, Math.min.apply(null, out.T), Math.max.apply(null, out.T));
     return out;
   }
 
@@ -327,7 +366,7 @@ var ACTIVIDAD = (function () {
     var filas = datos.filter(function (d) { return d.T > 0 && d.P > 0 && d.x1 >= 0 && d.x1 <= 1; });
     var nres = 0; filas.forEach(function (d) { nres += isFinite(d.y1) ? 2 : 1; });
     if (nres < M.n + 1) throw new Error("err.fit.pocos");
-    var base = { k1: sis.k1, k2: sis.k2, modelo: sis.modelo, alfa: sis.alfa };
+    var base = { k1: sis.k1, k2: sis.k2, modelo: sis.modelo, alfa: sis.alfa, psat: sis.psat };
     function res(p) {
       var s = Object.assign({}, base, { p: p }), r = [];
       for (var i = 0; i < filas.length; i++) {
@@ -390,13 +429,14 @@ var ACTIVIDAD = (function () {
     var prom = function (v) { if (!v.length) return null; var s = 0; v.forEach(function (x) { s += Math.abs(x); }); return s / v.length; };
     var sF = Object.assign({}, base, { p: p });
     return {
+      ext: extrapolados(base, Math.min.apply(null, filas.map(function (q) { return q.T; })), Math.max.apply(null, filas.map(function (q) { return q.T; }))),
       p: p, aadP: 100 * prom(rP), aadY: rY.length ? prom(rY) : null, S: S,
       puntos: filas.map(function (dd) { var b = burbujaP(sF, dd.x1, dd.T); return { T: dd.T, x1: dd.x1, Pexp: dd.P, Pcalc: b.P, yexp: dd.y1, ycalc: b.y1 }; })
     };
   }
 
   return {
-    MODELOS: MODELOS, GRUPOS: GRUPOS, grupos: grupos, rq: rq, unifacDisponible: unifacDisponible,
+    MODELOS: MODELOS, GRUPOS: GRUPOS, antoineInfo: antoineInfo, psatAntoine: psatAntoine, fuente: fuente, extrapolados: extrapolados, grupos: grupos, rq: rq, unifacDisponible: unifacDisponible,
     lnGamma: lnGamma, lnGammaUNIFAC: lnGammaUNIFAC, Vliq: Vliq, psat: psat, limpiarCache: limpiarCache,
     burbujaP: burbujaP, burbujaT: burbujaT, txy: txy, pxy: pxy, ajustar: ajustar
   };

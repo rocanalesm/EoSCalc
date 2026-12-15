@@ -1,4 +1,4 @@
-# EoSCalc v1.9.0
+# EoSCalc v1.10.0
 
 *Version en espanol: [README.md](README.md)*
 
@@ -9,7 +9,8 @@ computes pure-component properties and binary T-x-y and P-x-y diagrams with
 the same compounds as the database (except H2 and He), and lets you add others. The **Binary (γ)** tab computes T-x-y and P-x-y
 diagrams with activity-coefficient models (one- and two-parameter Margules,
 Van Laar, Wilson, NRTL, UNIQUAC, UNIFAC and Dortmund UNIFAC, with parameters
-published by DDBST) and fits the binary parameters to equilibrium data. Every calculation runs in the browser: there is no server
+published by DDBST) and fits the binary parameters to equilibrium data, with P^sat from Antoine (NIST Chemistry WebBook parameters)
+or from PC-SAFT. Every calculation runs in the browser: there is no server
 behind it and it works offline.
 
 Separation Thermodynamics and Extraction Processes (STEP),
@@ -53,7 +54,7 @@ It becomes one more icon and works offline after the first visit.
 ## Updating the app
 
 Replace the files in the repository and **bump the cache version in
-`sw.js`** (the `CACHE` constant, currently `eos-calc-v1.9.0`). Without that
+`sw.js`** (the `CACHE` constant, currently `eos-calc-v1.10.0`). Without that
 change, anyone who already installed it keeps seeing the old version. The
 convention is that the cache carries the same number as the app.
 
@@ -84,7 +85,7 @@ permissions, not trademark ones.
 contributors, MIT license); its text is in `katex/LICENSE` and must be kept
 in any redistribution.
 
-**Suggested citation:** R. I. Canales M., *EoSCalc* v1.9.0, Separation
+**Suggested citation:** R. I. Canales M., *EoSCalc* v1.10.0, Separation
 Thermodynamics and Extraction Processes (STEP), Pontificia Universidad
 Catolica de Chile, 2026.
 
