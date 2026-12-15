@@ -14,5 +14,5 @@
 
 ## Workflow follow-up
 
-- Contrastar los valores de `zc` con el Apéndice A del libro (en especial propileno, 1-buteno y n-decano, donde las fuentes difieren).
+- (Hecho) Los 40 valores de `zc` se contrastaron con el Apéndice A del libro.
 - Archivar con `openspec archive dominio-pt-ptv` después de fusionar.
