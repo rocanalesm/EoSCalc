@@ -109,9 +109,9 @@ Casos ejecutados con Playwright sobre la versión 1.1, **en los dos idiomas**:
 | Caso | Resultado esperado | Resultado |
 |---|---|---|
 | n-Butano a 350 K y 9,46 bar (PR) | $\varphi^V - \varphi^L \approx 0$ | 0,03 % |
-| CO₂ a 350 K y 100 bar (PR) | $H^R \approx -4$ kJ/mol | $-4{,}0145$ kJ/mol |
+| CO₂ a 350 K y 100 bar (PR) | $H^R \approx -4$ kJ/mol | $-4{,}0159$ kJ/mol (v1.4.0) |
 | Agua a 500 K y 10 bar (PR) | $\varphi \approx 0{,}96$ | 0,96232 |
-| $P^{sat}$ del n-butano a 350 K (PR) | $\approx 9{,}46$ bar | 9,46367 bar |
+| $P^{sat}$ del n-butano a 350 K (PR) | $\approx 9{,}46$ bar | 9,46571 bar (v1.4.0) |
 | CO₂ a 253,15 K (PR) contra CoolProp | dentro del 1 % | $-0{,}7$ % |
 | Cardano: raíces (1, 2, 3) | exactas | 1,000 · 2,000 · 3,000 |
 | Los mismos casos en inglés | números idénticos | idénticos |

@@ -49,7 +49,7 @@ function cerca(real, esperado, tolRel, msg) {
 /* ---------------- Casos de referencia ---------------- */
 
 test('referencia: H^R del CO2 a 350 K y 100 bar con PR', () => {
-  cerca(estado('pr', 350, 100e5, comp('CO2')).HR / 1000, -4.0145, 1e-4, 'H^R [kJ/mol]');
+  cerca(estado('pr', 350, 100e5, comp('CO2')).HR / 1000, -4.0159, 1e-4, 'H^R [kJ/mol]');
 });
 
 test('referencia: φ del agua a 500 K y 10 bar con PR', () => {
@@ -60,7 +60,7 @@ test('referencia: P^sat del n-butano a 350 K con PR', () => {
   const nButano = COMPONENTS.find((x) => x.name === 'n-Butano');
   const r = calcPsat_SW('pr', 350, nButano);
   assert.equal(r.error, undefined, r.error);
-  cerca(r.P_sat / 1e5, 9.46367, 1e-4, 'P^sat [bar]');
+  cerca(r.P_sat / 1e5, 9.46571, 1e-4, 'P^sat [bar]');
 });
 
 test('referencia: Cardano resuelve z³ - 6z² + 11z - 6 = 0', () => {
@@ -129,7 +129,7 @@ test('referencia: P^sat reducida de VdW es universal', () => {
 // de calcular. Se verifica que el aviso exista y que sean solo las esperadas.
 const FUERA_DE_DOMINIO = { pt: ['H2', 'He'] };
 
-test('dominio: solo PT con ω < 0 queda fuera, con aviso en ES y EN', () => {
+test('dominio: solo PT con ω negativo (ζc > 1/3) queda fuera, con aviso en ES y EN', () => {
   for (const eos of Object.keys(EOS_MAP)) {
     const fuera = [...COMPONENTS.filter((c) => eosNoAplica(eos, c)).map((c) => c.formula)];
     assert.deepEqual(fuera, FUERA_DE_DOMINIO[eos] || [], `${eos}: ${fuera.join(', ')}`);
@@ -139,7 +139,7 @@ test('dominio: solo PT con ω < 0 queda fuera, con aviso en ES y EN', () => {
     }
   }
   const r = calcPsat_SW('pt', 20, comp('He'));
-  assert.ok(r.error && r.error.includes('ω < 0'), `P^sat de He con PT: ${r.error}`);
+  assert.ok(r.error && r.error.includes('ζc > 1/3'), `P^sat de He con PT: ${r.error}`);
 });
 
 test('dominio: PTV sin Zc experimental muestra aviso', () => {

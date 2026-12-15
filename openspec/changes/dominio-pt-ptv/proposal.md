@@ -14,8 +14,8 @@ rango de las correlaciones de ζc y F.
   y O'Connell (5a ed., Apéndice A), para los 40 compuestos.
 - PTV usa siempre ese Zc. Si un compuesto no lo tiene, la app muestra un
   aviso en vez de caer en otra correlación.
-- PT sigue usando su correlación de ζc (no el Zc experimental), y con ω < 0
-  muestra "Patel-Teja no aplica a compuestos con ω < 0".
+- PT sigue usando su correlación de ζc (no el Zc experimental), y cuando
+  esa correlación da ζc > 1/3 (ω negativo: H2 y He) muestra que no aplica.
 - **Cambian los resultados de PTV para todos los compuestos**, no solo los
   livianos. Las demás EOS no cambian.
 - El panel de fórmulas de PTV indica que ζc es el Zc experimental.

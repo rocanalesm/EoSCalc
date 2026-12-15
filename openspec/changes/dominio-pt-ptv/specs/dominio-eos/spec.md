@@ -25,13 +25,14 @@ correlación en función de ω.
 
 ### Requirement: PT fuera de dominio con ω negativo
 
-Para compuestos con ω < 0, PT SHALL mostrar un aviso de que no aplica, tanto
-en el cálculo de propiedades como en P^sat, en el idioma elegido.
+Cuando la correlación de PT da ζc > 1/3 (ω negativo, como H2 y He), PT SHALL
+mostrar un aviso de que no aplica, tanto en propiedades como en P^sat, en el
+idioma elegido. Con ω ≈ 0 (argón, ω = −0,002) PT sigue aplicando.
 
 #### Scenario: Helio con PT
 
 - **WHEN** se elige PT para helio o hidrógeno
-- **THEN** la app muestra "Patel-Teja no aplica a compuestos con ω < 0" (o su versión en inglés) y no calcula
+- **THEN** la app muestra que Patel-Teja no aplica (ζc > 1/3) y no calcula
 
 ### Requirement: Las demás EOS no cambian
 

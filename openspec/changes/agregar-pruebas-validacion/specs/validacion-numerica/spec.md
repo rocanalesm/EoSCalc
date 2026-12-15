@@ -15,7 +15,7 @@ tolerancia relativa de 1e-4 respecto del valor documentado.
 #### Scenario: Entalpía residual del CO2 con Peng-Robinson
 
 - **WHEN** se calcula CO2 a 350 K y 100 bar con Peng-Robinson
-- **THEN** H^R es -4,0145 kJ/mol
+- **THEN** H^R es -4,0159 kJ/mol (con los datos de Poling de la v1.4.0)
 
 #### Scenario: Coeficiente de fugacidad del agua con Peng-Robinson
 
@@ -25,7 +25,7 @@ tolerancia relativa de 1e-4 respecto del valor documentado.
 #### Scenario: Presión de saturación del n-butano con Peng-Robinson
 
 - **WHEN** se calcula P^sat del n-butano a 350 K con Peng-Robinson
-- **THEN** P^sat es 9,46367 bar
+- **THEN** P^sat es 9,46571 bar (con los datos de Poling de la v1.4.0)
 
 #### Scenario: Raíces de una cúbica conocida
 
