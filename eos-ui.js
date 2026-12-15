@@ -131,6 +131,8 @@ function calculate(){
     if(!(P>0)) throw new Error(t("err.Ppos"));
     const eosKey = $("eos").value;
     const eos = EOS_MAP[eosKey];
+    const noAplica = eosNoAplica(eosKey, comp);
+    if(noAplica) throw new Error(t(noAplica));
     const res = eos.calc(T, P, comp);
     if(!res.Z.length) throw new Error(t("err.noroots"));
     LAST_CALC = {eosKey, comp, T, P, eosResult: res};

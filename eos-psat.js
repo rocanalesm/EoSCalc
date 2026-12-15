@@ -62,7 +62,7 @@ function getTBCoeffs(eosKey, T, comp){
       let zc = comp.zc;
       let Wa, Wb, Wc, F;
       if(eosKey === 'pt'){
-        zc = zc || (0.329032 - 0.076799*w + 0.0211947*w*w);
+        zc = (0.329032 - 0.076799*w + 0.0211947*w*w);
         F  = comp.F || (0.452413 + 1.30982*w - 0.295937*w*w);
         const Wb_roots = solveCubic(2 - 3*zc, 3*zc*zc, -zc*zc*zc)
                          .filter(x=>x>0 && x<1);
@@ -70,7 +70,7 @@ function getTBCoeffs(eosKey, T, comp){
         Wc = 1 - 3*zc;
         Wa = 3*zc*zc + 3*(1 - 2*zc)*Wb + Wb*Wb + 1 - 3*zc;
       } else {
-        zc = zc || (0.329032 - 0.076799*w + 0.0211947*w*w);
+        // PTV: Zc experimental (eosNoAplica() bloquea si falta)
         Wa = 0.66121 - 0.76105*zc;
         Wb = 0.02207 + 0.20868*zc;
         Wc = 0.57765 - 1.87080*zc;
@@ -234,6 +234,8 @@ function calcPsat_SW(eosKey, T, comp){
   if(!['vdw','rk','srk','pr','prsv','pt','ptv'].includes(eosKey)){
     return {error: t("err.csvdw")};
   }
+  const noAplica = eosNoAplica(eosKey, comp);
+  if(noAplica) return {error: t(noAplica)};
   if(T >= comp.Tc) return {error: t("err.aboveTc")};
   if(T <= 0) return {error: t("err.Tpos")};
 

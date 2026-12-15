@@ -136,7 +136,7 @@ const FORMULAS = {
     title: "Patel-Teja-Valderrama (1990)",
     eos: "P = \\dfrac{RT}{V-b} - \\dfrac{a(T)}{V(V+b) + c(V-b)}",
     params: [
-      "\\zeta_c = 0.329032 - 0.076799\\,\\omega + 0.0211947\\,\\omega^2",
+      "\\zeta_c = Z_c\\;\\text{(experimental, Poling et al., Ap. A)}",
       "\\Omega_a = 0.66121 - 0.76105\\,\\zeta_c",
       "\\Omega_b = 0.02207 + 0.20868\\,\\zeta_c",
       "\\Omega_c = 0.57765 - 1.87080\\,\\zeta_c",
