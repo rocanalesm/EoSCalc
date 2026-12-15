@@ -1,0 +1,12 @@
+schema: spec-driven
+
+context: |
+  EoSCalc: calculadora de ecuaciones de estado cúbicas y propiedades residuales
+  (VdW, RK, SRK, PR, PRSV, PT, PTV, CS-vdW) y presión de saturación por
+  isofugacidad. PWA en HTML/CSS/JS vanilla, sin paso de build ni bundler,
+  publicada con GitHub Pages desde la raíz de la rama main.
+  Interfaz bilingüe ES/EN (eos-i18n.js); fórmulas con KaTeX local.
+  La app se usa en el curso IIQ2043 (PUC); la exactitud numérica importa más
+  que las funcionalidades nuevas.
+  Al publicar una versión nueva hay que subir la constante CACHE de sw.js.
+  Escribir todos los artefactos (propuestas, specs, diseño, tareas) en español.
