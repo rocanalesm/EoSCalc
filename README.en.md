@@ -52,6 +52,18 @@ Replace the files in the repository and **bump the cache version in
 change, anyone who already installed it keeps seeing the old version. The
 convention is that the cache carries the same number as the app.
 
+## Tests
+
+The numerical validation tests run with Node 20 or later, with nothing to
+install, from the repository root:
+
+    node --test
+
+They compare against the cases in the validation guide and check that H^R,
+S^R and G^R are thermodynamically consistent with ln phi for all eight
+equations of state. They also run on GitHub (*Actions* tab) on every push.
+Browser tests of the interface live in `tests/navegador/` and use Playwright.
+
 ## License and attribution
 
 Code released under the **BSD 3-Clause** license (see `LICENSE`). It may be

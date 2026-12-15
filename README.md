@@ -53,6 +53,18 @@ del cache en `sw.js`** (la constante `CACHE`, hoy `eos-calc-v1.2.1`). Sin
 ese cambio, a quien ya la tenga instalada le sigue apareciendo la version
 vieja. La convencion es que el cache lleve el mismo numero que la app.
 
+## Pruebas
+
+Las pruebas de validacion numerica corren con Node 20 o superior, sin
+instalar nada, desde la raiz del repositorio:
+
+    node --test
+
+Comparan con los casos de la guia de validacion y revisan la consistencia
+termodinamica de H^R, S^R y G^R con ln phi en las ocho ecuaciones de estado.
+Tambien corren solas en GitHub (pestana *Actions*) con cada push. Las pruebas
+de la interfaz en el navegador estan en `tests/navegador/` y usan Playwright.
+
 ## Licencia y atribucion
 
 Codigo bajo licencia **BSD 3-Clause** (archivo `LICENSE`). Se puede usar,

@@ -80,7 +80,7 @@ externas, y SHALL ejecutarse en cada push y pull request del repositorio.
 
 #### Scenario: Ejecución local
 
-- **WHEN** se corre `node --test tests/` desde la raíz del repositorio
+- **WHEN** se corre `node --test` desde la raíz del repositorio
 - **THEN** se ejecutan todas las pruebas y el comando termina con código 0 si pasan
 
 #### Scenario: Ejecución en GitHub

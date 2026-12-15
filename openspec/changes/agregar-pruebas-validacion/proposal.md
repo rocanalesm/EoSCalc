@@ -19,7 +19,8 @@ cada cambio al motor numérico necesita una red de seguridad que corra sola.
 - Se verifica la isofugacidad en la presión de saturación calculada.
 - Se revisa que todos los compuestos de la base den resultados finitos en el
   rango de uso. Los casos que hoy fallan (PTV en compuestos livianos, PT en H2
-  y He) quedan registrados como pendientes conocidos, no se ocultan.
+  y He, y P^sat con VdW sobre T_r ≈ 0,7) quedan registrados como pendientes
+  conocidos, no se ocultan.
 - Las pruebas corren en GitHub Actions en cada push y pull request.
 - No cambia ningún cálculo ni la interfaz.
 
@@ -41,5 +42,5 @@ Ninguna.
 - Documentación: sección de pruebas en `README.md` y `README.en.md`.
 - Sin cambios en `eos-*.js`, `index.html` ni `sw.js`; no hace falta subir la
   versión del caché porque lo publicado no cambia.
-- Fuera de alcance: corregir PTV y PT para los compuestos que fallan, y el
-  punto crítico de CS-vdW; quedan para propuestas siguientes.
+- Fuera de alcance: corregir PTV y PT para los compuestos que fallan, P^sat
+  con VdW y el punto crítico de CS-vdW; quedan para propuestas siguientes.

@@ -28,7 +28,8 @@ con `<script>` en `index.html`; no son módulos. `eos-i18n.js` lee
   consistencia; su error es del orden de 1e-8 relativo, muy por debajo de la
   tolerancia de 1e-4.
 - **Pendientes conocidos con `todo`.** Las combinaciones EOS-compuesto que
-  hoy dan NaN se marcan como `todo` en la prueba de resultados finitos: se
+  hoy dan NaN, y la isofugacidad de VdW (cuyo cálculo de P^sat falla a
+  350 K), se marcan como `todo`: se
   ven en el reporte, no rompen el CI y la prueba avisa si alguna empieza a
   pasar o si aparece una falla nueva fuera de esa lista.
 
