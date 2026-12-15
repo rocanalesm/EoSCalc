@@ -368,6 +368,237 @@ var PCSAFT = (function () {
     return { error: "err.pc.psatfail" };
   }
 
+  /* ---------------- Ajuste de parámetros de compuesto puro ---------------- */
+
+  /* P^sat [Pa] de un registro de componente, con estimación inicial opcional.
+     Devuelve NaN si no converge o si T está sobre la crítica del modelo. */
+  function psatC(c, T, Pg) {
+    var K = [[0]], cs = [c], P = Pg;
+    if (!(P > 0)) {
+      var L0 = lnphi(T, 1e5, [1], cs, K, true);
+      P = Math.min(Math.max(1e5 * Math.exp(L0.lnphi[0]), 1e-3), 5e8);
+    }
+    for (var it = 0; it < 300; it++) {
+      var L = lnphi(T, P, [1], cs, K, true), V = lnphi(T, P, [1], cs, K, false);
+      if (!isFinite(L.rho) || !isFinite(V.rho) || Math.abs(L.rho - V.rho) < L.rho * 1e-4) return NaN;
+      var dl = L.lnphi[0] - V.lnphi[0];
+      P = P * Math.exp(Math.max(Math.min(dl, 3), -3));
+      if (!isFinite(P) || P <= 0) return NaN;
+      if (Math.abs(dl) < 1e-10) return P;
+    }
+    return NaN;
+  }
+
+  /* Densidad de líquido [kg/m³] a (T, P) */
+  function densLiqC(c, T, P) {
+    var r = densidad(T, P, [1], [c], [[0]], true);
+    var eta = PI / 6 * r * c.m * Math.pow(diam(c, T), 3);
+    if (!isFinite(r) || eta < 0.2) return NaN;   // no hay rama líquida
+    return c.M / 1000 * r * 1e30 / NA;
+  }
+
+  /* Lectura de datos pegados: una fila por línea, columnas separadas por espacio,
+     tabulación, punto y coma o coma. Con ; o tabulación se acepta coma decimal.
+     Se ignoran líneas que no empiezan con un número (encabezados). */
+  function leerTabla(texto) {
+    var filas = [];
+    String(texto || "").split(/\r?\n/).forEach(function (l) {
+      l = l.trim();
+      if (!l || l.charAt(0) === "#") return;
+      var partes = /[;\t]/.test(l) ? l.replace(/,/g, ".").split(/[;\t ]+/) : l.split(/[, ]+/);
+      var v = partes.map(Number);
+      if (!v.length || !isFinite(v[0]) || partes[0] === "") return;
+      filas.push(v.filter(function (x) { return isFinite(x); }));
+    });
+    return filas;
+  }
+
+  /* Estimación inicial típica (cadenas de n-alcanos, Gross y Sadowski 2001) */
+  function inicial(M) {
+    return { m: Math.max(1, 0.02535 * M + 0.6), s: 3.75, e: 240 };
+  }
+
+  /* Ajuste de m, σ, ε/k (y, si asoc, εAB/k y κAB) por Levenberg-Marquardt sobre
+     el logaritmo de los parámetros, minimizando la suma de errores relativos
+     al cuadrado de P^sat y de densidad de líquido.
+       datos: { M, mu, psat: [[T, P(Pa)]], dens: [[T, rho(kg/m3), P(Pa) opcional]] }
+       op: { asoc: bool, ini: { m, s, e, eAB, kAB } }
+     Devuelve un objeto con paso() para avanzar una iteración (la interfaz lo
+     llama de a poco para no congelar la página) y resultado(). */
+  function ajuste(datos, op) {
+    op = op || {};
+    var M = Number(datos.M), mu = Number(datos.mu) || 0;
+    var ps = (datos.psat || []).filter(function (f) { return f[0] > 0 && f[1] > 0; });
+    var ds = (datos.dens || []).filter(function (f) { return f[0] > 0 && f[1] > 0; });
+    if (!(M > 0)) throw new Error("err.fit.M");
+    var nPar = op.asoc ? 5 : 3;
+    if (ps.length + ds.length < nPar + 1) throw new Error("err.fit.pocos");
+    var i0 = inicial(M), ini = op.ini || {};
+    var p0 = [ini.m || i0.m, ini.s || i0.s, ini.e || i0.e];
+    if (op.asoc) p0.push(ini.eAB || 2500, ini.kAB || 0.02);
+    var guess = ps.map(function (f) { return f[1]; });
+
+    function registro(p) {
+      var c = { m: p[0], s: p[1], e: p[2], M: M, mu: mu, eAB: 0, kAB: 0 };
+      if (op.asoc) { c.eAB = p[3]; c.kAB = p[4]; }
+      return c;
+    }
+    // Presión de saturación interpolada en ln P - 1/T desde los datos, para
+    // densidades sin P; si no hay datos de P^sat se exige P en cada fila.
+    function Pdens(T, c, k) {
+      if (ds[k][2] > 0) return ds[k][2];
+      var Ps = psatC(c, T, null);
+      return isFinite(Ps) ? Ps : 1e5;
+    }
+    function residuos(th, guardar) {
+      var p = th.map(Math.exp), c = registro(p), r = [];
+      if (p[0] < 1) return null;
+      for (var i = 0; i < ps.length; i++) {
+        var P = psatC(c, ps[i][0], guess[i]);
+        if (!isFinite(P)) return null;
+        if (guardar) guess[i] = P;
+        r.push((P - ps[i][1]) / ps[i][1]);
+      }
+      for (var k = 0; k < ds.length; k++) {
+        var rho = densLiqC(c, ds[k][0], Pdens(ds[k][0], c, k));
+        if (!isFinite(rho)) return null;
+        r.push((rho - ds[k][1]) / ds[k][1]);
+      }
+      return r;
+    }
+    /* Puntos de partida: el que da el usuario, o una malla gruesa de σ, ε/k (y
+       de la asociación). Se evalúa uno por paso y el LM parte del mejor. */
+    var cands = [];
+    if (ini.s || ini.e || ini.m) cands.push(p0);
+    [i0.m, 2 * i0.m].forEach(function (m0) {
+      [2.8, 3.25, 3.75].forEach(function (sg) {
+        [200, 280, 360].forEach(function (ep) {
+          var q = [m0, sg, ep];
+          if (op.asoc) { [[2000, 0.05], [2800, 0.02]].forEach(function (ab) { cands.push(q.concat(ab)); }); }
+          else cands.push(q);
+        });
+      });
+    });
+    var th = null, r = null, S = Infinity, lam = 1e-2, it = 0, fin = false, motivo = "", ic = 0;
+    var suma = function (v) { var t = 0; v.forEach(function (x) { t += x * x; }); return t; };
+    var validos = [], inicios = [], corrida = -1, itCorrida = 0, mejor = null;
+    var NCORRIDAS = 3;   // el LM corre desde los 3 mejores puntos de partida
+    function explorar() {
+      var tc = cands[ic++].map(Math.log);
+      guess = ps.map(function () { return null; });
+      var rc = residuos(tc, false);
+      if (rc) validos.push({ th: tc, S: suma(rc) });
+      if (ic >= cands.length) {
+        if (!validos.length) { fin = true; motivo = "inicio"; throw new Error("err.fit.inicio"); }
+        validos.sort(function (a, b) { return a.S - b.S; });
+        inicios = validos.slice(0, NCORRIDAS);
+        empezarCorrida(0);
+      }
+    }
+    function empezarCorrida(k) {
+      corrida = k; itCorrida = 0; lam = 1e-2;
+      th = inicios[k].th.slice();
+      guess = ps.map(function () { return null; });
+      r = residuos(th, true); S = suma(r);
+    }
+    function terminarCorrida(m) {
+      if (!mejor || S < mejor.S) mejor = { th: th.slice(), r: r.slice(), S: S, motivo: m };
+      if (corrida + 1 < inicios.length) { empezarCorrida(corrida + 1); return; }
+      th = mejor.th; r = mejor.r; S = mejor.S; motivo = mejor.motivo;
+      guess = ps.map(function () { return null; }); residuos(th, true);
+      fin = true;
+    }
+
+    function resolver(A, b) {   // eliminación de Gauss con pivoteo
+      var n = b.length, Mx = A.map(function (f, i) { return f.concat([b[i]]); });
+      for (var c = 0; c < n; c++) {
+        var piv = c;
+        for (var f = c + 1; f < n; f++) if (Math.abs(Mx[f][c]) > Math.abs(Mx[piv][c])) piv = f;
+        var tmp = Mx[c]; Mx[c] = Mx[piv]; Mx[piv] = tmp;
+        if (Math.abs(Mx[c][c]) < 1e-300) return null;
+        for (f = c + 1; f < n; f++) {
+          var q = Mx[f][c] / Mx[c][c];
+          for (var k = c; k <= n; k++) Mx[f][k] -= q * Mx[c][k];
+        }
+      }
+      var x = new Array(n);
+      for (var i = n - 1; i >= 0; i--) {
+        var s = Mx[i][n];
+        for (var j = i + 1; j < n; j++) s -= Mx[i][j] * x[j];
+        x[i] = s / Mx[i][i];
+      }
+      return x;
+    }
+
+    function paso() {
+      if (fin) return true;
+      if (ic < cands.length) { explorar(); return false; }
+      it++; itCorrida++;
+      var n = th.length, J = [], h = 1e-4;
+      for (var j = 0; j < n; j++) {
+        var t2 = th.slice(); t2[j] += h;
+        var r2 = residuos(t2, false);
+        if (!r2) { t2[j] -= 2 * h; r2 = residuos(t2, false); h = -h; }
+        if (!r2) { terminarCorrida("jac"); return fin; }
+        J.push(r2.map(function (v, i) { return (v - r[i]) / h; }));
+        h = Math.abs(h);
+      }
+      var JtJ = [], Jtr = [];
+      for (var a2 = 0; a2 < n; a2++) {
+        JtJ.push([]); var g = 0;
+        for (var b2 = 0; b2 < n; b2++) {
+          var sAB = 0;
+          for (var i = 0; i < r.length; i++) sAB += J[a2][i] * J[b2][i];
+          JtJ[a2].push(sAB);
+        }
+        for (i = 0; i < r.length; i++) g += J[a2][i] * r[i];
+        Jtr.push(-g);
+      }
+      for (var intento = 0; intento < 12; intento++) {
+        var A = JtJ.map(function (f, i) { return f.map(function (v, k) { return i === k ? v * (1 + lam) + 1e-12 : v; }); });
+        var d = resolver(A, Jtr);
+        if (d) {
+          var md = Math.max.apply(null, d.map(Math.abs));
+          if (md > 0.5) d = d.map(function (v) { return v * 0.5 / md; });   // paso acotado en log
+          var tn = th.map(function (v, k) { return v + d[k]; });
+          var rn = residuos(tn, false);
+          if (rn && suma(rn) < S) {
+            var mejora = (S - suma(rn)) / S;
+            th = tn; residuos(th, true); r = rn; S = suma(rn); lam = Math.max(lam / 3, 1e-7);
+            if (mejora < 1e-9 || md < 1e-7) { terminarCorrida("conv"); return fin; }
+            break;
+          }
+        }
+        lam *= 4;
+        if (lam > 1e10) { terminarCorrida("conv"); return fin; }
+      }
+      if (itCorrida >= 150) terminarCorrida("maxit");
+      return fin;
+    }
+
+    function resultado() {
+      var p = th.map(Math.exp), c = registro(p);
+      var rp = r.slice(0, ps.length), rd = r.slice(ps.length);
+      var aad = function (v) { if (!v.length) return null; var s = 0; v.forEach(function (x) { s += Math.abs(x); }); return 100 * s / v.length; };
+      return {
+        param: { M: M, m: p[0], s: p[1], e: p[2], eAB: c.eAB, kAB: c.kAB, mu: mu },
+        aadP: aad(rp), aadRho: aad(rd), iteraciones: it, motivo: motivo, S: S,
+        psat: ps.map(function (f, i) { return { T: f[0], exp: f[1], calc: f[1] * (1 + rp[i]) }; }),
+        dens: ds.map(function (f, k) { return { T: f[0], exp: f[1], calc: f[1] * (1 + rd[k]) }; }),
+        curva: function (T) { return { P: psatC(c, T, null), rho: densLiqC(c, T, psatC(c, T, null)) }; }
+      };
+    }
+    return { paso: paso, resultado: resultado, terminado: function () { return fin; },
+             avance: function () { return { explorados: ic, candidatos: cands.length, iteracion: it, S: S, corrida: corrida + 1, corridas: inicios.length }; } };
+  }
+
+  /* Ajuste completo, sin pausas (para pruebas y para usar desde la consola) */
+  function ajustar(datos, op) {
+    var a = ajuste(datos, op);
+    while (!a.paso()) { /* sigue */ }
+    return a.resultado();
+  }
+
   /* ---------------- Mezcla binaria ---------------- */
   function preparar(k1, k2, kij) {
     var comps = [comp(k1), comp(k2)];
@@ -488,6 +719,7 @@ var PCSAFT = (function () {
 
   return {
     LIB: LIB, ORDEN: ORDEN, KIJ: KIJ, REF: REF, TREF: TREF, agregar: agregar, quitar: quitar,
+    psatC: psatC, densLiqC: densLiqC, leerTabla: leerTabla, ajuste: ajuste, ajustar: ajustar,
     sigma: sigma, diam: diam, ares: ares, kijMatriz: kijMatriz, kijPar: kijPar,
     densidad: densidad, presion: Pde, lnphi: lnphi,
     puro: puro, psat: psat, burbujaT: burbujaT, burbujaP: burbujaP, txy: txy, pxy: pxy

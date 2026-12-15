@@ -304,6 +304,121 @@
     }
   }
 
+  /* ---------------- ajuste de parámetros ---------------- */
+  var AJUSTE = null;
+
+  function svgDatos(exp, calc, etX, etY, logY) {
+    var W = 640, H = 300, ml = 62, mr = 14, mt = 12, mb = 38;
+    var todos = exp.concat(calc).filter(function (q) { return isFinite(q[1]) && (!logY || q[1] > 0); });
+    var xs = todos.map(function (q) { return q[0]; }), ys = todos.map(function (q) { return logY ? Math.log10(q[1]) : q[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var px = (x1 - x0) * 0.04 || 1, py = (y1 - y0) * 0.06 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+    var X = function (v) { return ml + (v - x0) / (x1 - x0) * (W - ml - mr); };
+    var Y = function (v) { return mt + (1 - ((logY ? Math.log10(v) : v) - y0) / (y1 - y0)) * (H - mt - mb); };
+    var s = '<svg class="pc-chart" viewBox="0 0 ' + W + " " + H + '" role="img">';
+    for (var i = 0; i <= 5; i++) {
+      var vx = x0 + i * (x1 - x0) / 5, vy = y0 + i * (y1 - y0) / 5, gx = X(vx), gy = mt + (1 - i / 5) * (H - mt - mb);
+      s += '<line class="grid" x1="' + gx + '" y1="' + mt + '" x2="' + gx + '" y2="' + (H - mb) + '"/>';
+      s += '<text x="' + gx + '" y="' + (H - mb + 15) + '" text-anchor="middle">' + vx.toPrecision(4) + "</text>";
+      s += '<line class="grid" x1="' + ml + '" y1="' + gy + '" x2="' + (W - mr) + '" y2="' + gy + '"/>';
+      s += '<text x="' + (ml - 6) + '" y="' + (gy + 4) + '" text-anchor="end">' + (logY ? Math.pow(10, vy) : vy).toPrecision(3) + "</text>";
+    }
+    s += '<text x="' + ((ml + W - mr) / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + etX + "</text>";
+    s += '<text x="14" y="' + ((mt + H - mb) / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + ((mt + H - mb) / 2) + ')">' + etY + "</text>";
+    var pts = calc.filter(function (q) { return isFinite(q[1]) && (!logY || q[1] > 0); });
+    if (pts.length > 1) s += '<polyline class="vap" points="' + pts.map(function (q) { return X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1); }).join(" ") + '"/>';
+    exp.forEach(function (q) { s += '<circle class="exp" cx="' + X(q[0]).toFixed(1) + '" cy="' + Y(q[1]).toFixed(1) + '" r="3.5"/>'; });
+    return s + "</svg>";
+  }
+
+  function datosAjuste() {
+    var uT = $("fit-T-unit").value, uP = $("fit-P-unit").value;
+    var cT = function (v) { return toK(v, uT); }, cP = function (v) { return uP === "Pa" ? v : toPa(v, uP); };
+    var ps = PCSAFT.leerTabla($("fit-psat").value).filter(function (f) { return f.length >= 2; })
+      .map(function (f) { return [cT(f[0]), cP(f[1])]; });
+    var ds = PCSAFT.leerTabla($("fit-dens").value).filter(function (f) { return f.length >= 2; })
+      .map(function (f) { return f.length >= 3 ? [cT(f[0]), f[1], cP(f[2])] : [cT(f[0]), f[1]]; });
+    var num = function (id) { var v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : undefined; };
+    return {
+      datos: { M: parseFloat($("fit-M").value), mu: parseFloat($("fit-mu").value) || 0, psat: ps, dens: ds },
+      op: { asoc: $("fit-asoc").checked,
+            ini: { m: num("fit-m0"), s: num("fit-s0"), e: num("fit-e0"), eAB: num("fit-eAB0"), kAB: num("fit-kAB0") } }
+    };
+  }
+
+  function correrAjuste() {
+    $("fit-err").innerHTML = ""; $("fit-saved").innerHTML = "";
+    $("fit-results").classList.remove("show");
+    var btn = $("fit-run"), a;
+    try {
+      var d = datosAjuste();
+      a = PCSAFT.ajuste(d.datos, d.op);
+    } catch (e) { $("fit-err").innerHTML = "⚠ " + t(e.message); return; }
+    btn.disabled = true;
+    var bucle = function () {
+      try {
+        var fin = a.paso(), av = a.avance();
+        $("fit-progress").innerHTML = av.explorados < av.candidatos
+          ? t("fit.exploring") + " " + av.explorados + "/" + av.candidatos
+          : t("fit.run.n") + " " + av.corrida + "/" + av.corridas + " · " + t("fit.iter") + " " + av.iteracion + " · Σr² = " + av.S.toExponential(3);
+        if (!fin) { setTimeout(bucle, 0); return; }
+        AJUSTE = a.resultado();
+        AJUSTE.nombre = $("fit-name").value.trim();
+        renderAjuste(AJUSTE);
+      } catch (e) {
+        $("fit-err").innerHTML = "⚠ " + t(e.message);
+      }
+      btn.disabled = false;
+    };
+    setTimeout(bucle, 20);
+  }
+
+  function renderAjuste(r) {
+    var p = r.param, f = function (x, n) { return x === null ? "—" : fmtNum(x, n); };
+    var rows = [["m", f(p.m, 5)], ["σ", f(p.s, 5) + " Å"], ["ε/k", f(p.e, 3) + " K"]];
+    if (p.eAB) { rows.push(["ε<sup>AB</sup>/k", f(p.eAB, 2) + " K"]); rows.push(["κ<sup>AB</sup>", p.kAB.toPrecision(5)]); }
+    if (p.mu) rows.push(["μ (" + t("fit.fixed") + ")", p.mu + " D"]);
+    rows.push(["%AAD P<sup>sat</sup>", r.aadP === null ? "—" : fmtNum(r.aadP, 3) + " %"]);
+    rows.push(["%AAD ρ<sup>L</sup>", r.aadRho === null ? "—" : fmtNum(r.aadRho, 3) + " %"]);
+    rows.push([t("tbl.iterations"), String(r.iteraciones)]);
+    if (p.m < 1.0001) rows.push([t("fit.note"), t("fit.mlimit")]);
+    filas($("fit-table"), rows);
+    // curvas del modelo entre la menor y la mayor T de los datos
+    var Ts = r.psat.map(function (q) { return q.T; }).concat(r.dens.map(function (q) { return q.T; }));
+    var t0 = Math.min.apply(null, Ts), t1 = Math.max.apply(null, Ts), cP = [], cR = [];
+    for (var i = 0; i <= 30; i++) {
+      var T = t0 + (t1 - t0) * i / 30, c = r.curva(T);
+      cP.push([T, c.P / 1e5]); cR.push([T, c.rho]);
+    }
+    $("fit-chart-P").innerHTML = r.psat.length ? svgDatos(r.psat.map(function (q) { return [q.T, q.exp / 1e5]; }), cP, "T [K]", "P<tspan dy='-4' font-size='8'>sat</tspan> [bar]", true) : "";
+    $("fit-chart-rho").innerHTML = r.dens.length ? svgDatos(r.dens.map(function (q) { return [q.T, q.exp]; }), cR, "T [K]", "ρ [kg/m³]", false) : "";
+    var tb = "<tr><th></th><th>T [K]</th><th>exp</th><th>calc</th><th>%</th></tr>";
+    r.psat.forEach(function (q) { tb += "<tr><td>P [bar]</td><td>" + q.T.toFixed(2) + "</td><td>" + (q.exp / 1e5).toPrecision(5) + "</td><td>" + (q.calc / 1e5).toPrecision(5) + "</td><td>" + (100 * (q.calc / q.exp - 1)).toFixed(2) + "</td></tr>"; });
+    r.dens.forEach(function (q) { tb += "<tr><td>ρ [kg/m³]</td><td>" + q.T.toFixed(2) + "</td><td>" + q.exp.toPrecision(5) + "</td><td>" + q.calc.toPrecision(5) + "</td><td>" + (100 * (q.calc / q.exp - 1)).toFixed(2) + "</td></tr>"; });
+    $("fit-points").innerHTML = tb;
+    $("fit-results").classList.add("show");
+  }
+
+  function guardarAjuste() {
+    $("fit-saved").innerHTML = "";
+    if (!AJUSTE) return;
+    try {
+      var p = AJUSTE.param, nombre = $("fit-name").value.trim() || AJUSTE.nombre;
+      var key = PCSAFT.agregar({ key: nombre, M: p.M, m: p.m, s: p.s, e: p.e, eAB: p.eAB, kAB: p.kAB, mu: p.mu, ref: "ajuste" });
+      guardarUsuario(); refrescarSelects(); listarUsuario();
+      $("pc-comp").value = key; infoComp();
+      $("fit-saved").innerHTML = t("fit.saved");
+    } catch (e) { $("fit-saved").innerHTML = "⚠ " + t(e.message); }
+  }
+
+  function cargarCSV(input) {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var lector = new FileReader();
+    lector.onload = function () { $(input.dataset.target).value = String(lector.result); };
+    lector.readAsText(f);
+  }
+
   /* ---------------- panel de ecuaciones ---------------- */
   function renderPanelPC() {
     var en = LANG === "en";
@@ -367,6 +482,7 @@
       else if (ESTADO.sat) renderSat(PCSAFT.psat(ESTADO.sat.key, ESTADO.sat.T));
     }
     if ($("pc-results-vle").classList.contains("show") && ESTADO.vle) renderVLE(ESTADO.vle);
+    if ($("fit-results").classList.contains("show") && AJUSTE) renderAjuste(AJUSTE);
     if ($("eq-panel-pc").classList.contains("open")) renderPanelPC();
   };
 
@@ -386,6 +502,12 @@
   setupToggle("eq-toggle-pc", "eq-panel-pc", renderPanelPC);
 
   $("pc-u-add").addEventListener("click", agregarUsuario);
+  $("fit-run").addEventListener("click", correrAjuste);
+  $("fit-save").addEventListener("click", guardarAjuste);
+  document.querySelectorAll(".pc-file input").forEach(function (inp) {
+    inp.addEventListener("change", function () { cargarCSV(inp); });
+  });
+  setupToggle("fit-ini-toggle", "fit-ini-panel", function () {});
   cargarUsuario();
   llenarSelect($("pc-comp"), "Etanol");
   llenarSelect($("pc-c1"), "Etanol");
